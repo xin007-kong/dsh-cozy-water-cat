@@ -1,29 +1,33 @@
-# 🐱 dsh-cozy-water-cat
+# dsh-cozy-water-cat (v0.2.0)
 
 [简体中文](README.md) · [English](README_en.md)
 
-**A cozy storybook cat wellness buddy plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
+**A Japanese-stationery-inspired storybook cat wellness companion for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).**
 
-Traditional break timers interrupt you right in the middle of writing a prompt. **`dsh-cozy-water-cat`** listens to DeepSeek Harness's live session status (`useSessionStatus`) and **only pops up during natural AI thinking & tool-execution windows** — offering a glass of water with both paws, guiding a 20-20-20 far-gaze eye break with a pocket telescope, or doing a big ergonomic stretch. When the agent finishes, a gentle chime calls you right back.
+Traditional break timers interrupt you right in the middle of writing a prompt. **`dsh-cozy-water-cat`** listens to DeepSeek Harness's live session status (`useSessionStatus`) and **only pops up during natural AI thinking & tool-execution windows** — offering a glass of water with both paws, guiding a 20-20-20 far-gaze eye break, or doing a big ergonomic stretch. When the agent finishes, a gentle chime calls you right back.
 
-![Live preview inside DeepSeek Harness](docs/preview-dsh-live.png)
+![Live v0.2.0 preview inside DeepSeek Harness](docs/preview-dsh-live.png)
 
 ---
 
-## ✨ Features
+## What's New in v0.2.0
 
-- **⚡ Zero-Interruption Vibe Coding Rhythm**: Syncs with DSH live `running` state so hydration / eye-care / stretch prompts appear while the agent works, not while you type.
-- **🐱 Two Swappable Storybook Cat Skins**: Switch anytime between **Mimi (Calico)** and **Mochi (Butter Cream)** — 12 custom transparent sprites total (`idle`, `offer_water`, `eye_care`, `stretch`, `happy`, `sleepy`).
-- **🔭 20-20-20 Eye-Care Countdown Ring**: Gentle 20-second far-gaze timer with micro eye-health tips.
-- **🌙 Late-Night Warm Paper Filter**: One-click low-blue-light warm tint for late-night sessions.
-- **🧾 Thermal Wellness Receipt Printer**: Prints a shareable receipt summarizing your daily cups of water, eye breaks, stretches, and AI runs accompanied — with 1-click PNG export.
-- **🪶 Lightweight & Privacy-First**: Self-contained ~245 KB client bundle (`shell.overlay`), click-through outside the pet, draggable anywhere, 100% local `localStorage` persistence.
+- **Zero System Emojis · Bespoke Stationery Line Icons**: Warm-walnut frosted dock and rice-paper popover cards with custom 1.65px warm-ink SVG line icons.
+- **Evidence-Based Circadian Warm-Paper Eye Care (`6500K` / `5200K` / `4000K` / `2800K`)**:
+  - Four optical presets (`6500K Standard`, `5200K Soft Paper`, `4000K Sunset Paper`, `2800K Amber Page`) with a 30%–100% intensity slider and automatic local-time circadian switching.
+  - Grounded honestly in **AAO (American Academy of Ophthalmology)** & circadian `ipRGC` (460–480 nm) consensus: warmer color temperatures help protect evening melatonin signaling and reduce glare, while real digital eye strain relief still comes from 20-20-20 far-gaze breaks and active blinking.
+- **4-Act Luminous Thermal Ink-Bloom & Washi Flutter Receipt Ritual**:
+  - Warm amber printer-slot filament preheat → micro-stepped feed with synthesized Web Audio paper-fiber foley → staggered blur-to-crisp ink-bloom reveal → weightless 3D washi flutter settle, dynamic wellness stamp press, and diagonal pearl-gold sheen.
+- **Personalized Art-Paper Receipt Studio**:
+  - Built-in **4 fine-art stationery paper textures** (`Washi`, `Matcha`, `Sunset`, `Starlight` with automatic gold-on-indigo dark typography).
+  - Supports **uploading your own AI-generated paper background**, 1-click copyable prompt, editable daily journal memo, and 2× Retina PNG export with paper texture + mascot baked in.
+- **Dual Storybook Cat Skins & Local-Only Privacy**: Switch anytime between **Mimi (Calico)** and **Mochi (Butter Cream)** (12 transparent sprites bundled inline, ~310 KB total, 100% local `localStorage`).
 
 ![Dual skin 12-pose sprite showcase](docs/preview-sprites.png)
 
 ---
 
-## 🚀 Installation
+## Installation
 
 ### DeepSeek Harness Web / CLI
 
@@ -43,10 +47,10 @@ Restart DeepSeek Harness Desktop after installation.
 
 ### Standalone Interactive Demo
 
-Open [`demo/index.html`](demo/index.html) directly in any browser to try the full interactive experience (including a simulated AI thinking trigger and standalone widget mode).
+Open [`demo/index.html`](demo/index.html) directly in any browser to try the full v0.2.0 experience without installing anything.
 
 ---
 
-## 📄 License
+## License
 
 [MIT](LICENSE)

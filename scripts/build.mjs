@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
 const SPRITES_ROOT = join(REPO_ROOT, 'assets', 'sprites')
+const PAPERS_ROOT = join(REPO_ROOT, 'assets', 'papers')
 const OUT_DIR = join(REPO_ROOT, 'lib')
 
 mkdirSync(OUT_DIR, { recursive: true })
@@ -15,31 +16,47 @@ import base64, io, json
 from pathlib import Path
 from PIL import Image
 
-root = Path(${JSON.stringify(SPRITES_ROOT)})
+sprites_root = Path(${JSON.stringify(SPRITES_ROOT)})
+papers_root = Path(${JSON.stringify(PAPERS_ROOT)})
+
 skins = ['calico', 'cream']
 poses = ['idle', 'offer_water', 'eye_care', 'stretch', 'happy', 'sleepy']
-out = {}
+sprites = {}
 for s in skins:
-    out[s] = {}
+    sprites[s] = {}
     for p in poses:
-        im = Image.open(root / s / f'{p}.png').convert('RGBA')
+        im = Image.open(sprites_root / s / f'{p}.png').convert('RGBA')
         im = im.resize((280, 280), Image.Resampling.LANCZOS)
         buf = io.BytesIO()
         im.save(buf, format='WEBP', quality=86, method=6)
         b64 = base64.b64encode(buf.getvalue()).decode('ascii')
-        out[s][p] = 'data:image/webp;base64,' + b64
-print(json.dumps(out))
+        sprites[s][p] = 'data:image/webp;base64,' + b64
+
+papers = {}
+for name in ['washi', 'matcha', 'sunset', 'starlight']:
+    im = Image.open(papers_root / f'{name}.jpg').convert('RGB')
+    im = im.resize((420, 560), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, format='WEBP', quality=82, method=6)
+    b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+    papers[name] = 'data:image/webp;base64,' + b64
+
+print(json.dumps({'sprites': sprites, 'papers': papers}))
 `
 
-const spritesJson = execFileSync(
-  'uv',
-  ['run', '--with', 'pillow', 'python', '-c', pyCode],
-  { encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
-).trim()
+const payload = JSON.parse(
+  execFileSync(
+    'uv',
+    ['run', '--with', 'pillow', 'python', '-c', pyCode],
+    { encoding: 'utf8', maxBuffer: 30 * 1024 * 1024 }
+  ).trim()
+)
 
 const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8'))
 const srcBody = readFileSync(join(REPO_ROOT, 'src', 'client-app.js'), 'utf8')
-const filled = srcBody.replace('__SPRITES__', spritesJson)
+const filled = srcBody
+  .replace('__SPRITES__', JSON.stringify(payload.sprites))
+  .replace('__PAPERS__', JSON.stringify(payload.papers))
 
 const clientBundle = [
   `/** ${pkg.name} v${pkg.version} — DeepSeek Harness Browser Client Bundle */`,

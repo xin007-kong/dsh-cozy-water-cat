@@ -6,59 +6,264 @@ const { useState, useEffect, useRef, useCallback } = React
 
 const PLUGIN_ID = 'dsh-cozy-water-cat'
 const STYLE_ID = 'dsh-cozy-water-cat-styles'
-const STORAGE_KEY_PREFS = 'dsh-cozy-water-cat:prefs:v1'
+const STORAGE_KEY_PREFS = 'dsh-cozy-water-cat:prefs:v2'
 
-// Replaced at build time by scripts/build.mjs with 12 compact 280x280 transparent WebP data URIs
+// Embedded at build time by scripts/build.mjs (zero runtime broken links in Desktop/Web)
 const SPRITES = __SPRITES__
+const PAPERS = __PAPERS__
 
 const SKINS = {
-  calico: { id: 'calico', name: 'Mimi (奶橘三花)', short: 'Mimi' },
-  cream: { id: 'cream', name: 'Mochi (奶油团子)', short: 'Mochi' },
+  calico: { id: 'calico', name: 'Mimi · 奶橘三花', short: 'Mimi' },
+  cream: { id: 'cream', name: 'Mochi · 奶油团子', short: 'Mochi' },
 }
+
+/**
+ * Scientific Kelvin Warm-Paper Presets
+ * Grounded in:
+ * - Blackbody Kelvin RGB multipliers (Tanner Helland approximation) for 460-480nm blue-channel attenuation
+ * - AAO (American Academy of Ophthalmology) consensus: evening short-wavelength reduction protects
+ *   ipRGC / melanopsin circadian signaling, while physical eye strain requires 20-20-20 gaze breaks & blinking.
+ */
+const EYE_PRESETS = {
+  off: {
+    id: 'off',
+    kelvin: '6500K',
+    label: '标准原色',
+    short: '原色',
+    blueCut: '0%',
+    tintRgb: [255, 255, 255],
+    tintAlpha: 0,
+    vignetteAlpha: 0,
+    desc: '无色温偏移，适合设计、调色或对色彩准确度敏感的工作时段。',
+  },
+  dayPaper: {
+    id: 'dayPaper',
+    kelvin: '5200K',
+    label: '道林柔光',
+    short: '5200K',
+    blueCut: '约 10%',
+    tintRgb: [255, 224, 170],
+    tintAlpha: 0.085,
+    vignetteAlpha: 0.03,
+    desc: '模拟自然光下的微暖道林纸反射，轻度柔化纯白底眩光，保持文字高对比可读性。',
+  },
+  sunset: {
+    id: 'sunset',
+    kelvin: '4000K',
+    label: '日落暖纸',
+    short: '4000K',
+    blueCut: '约 27%',
+    tintRgb: [255, 186, 102],
+    tintAlpha: 0.165,
+    vignetteAlpha: 0.06,
+    desc: '日落后（18:00–22:30）推荐，温和衰减 460–480 nm 蓝青波段，帮助节律平滑过渡。',
+  },
+  amber: {
+    id: 'amber',
+    kelvin: '2800K',
+    label: '琥珀书页',
+    short: '2800K',
+    blueCut: '约 48%',
+    tintRgb: [255, 144, 52],
+    tintAlpha: 0.255,
+    vignetteAlpha: 0.1,
+    desc: '深夜（22:30 后）推荐，显著压低 ipRGC 最敏感的 480 nm 波段，减轻褪黑素抑制。',
+  },
+}
+
+const PAPER_THEMES = {
+  washi: {
+    id: 'washi',
+    label: '和纸',
+    swatch: '#f4ede0',
+    swatchBorder: '#c9bba6',
+    ink: '#2d241d',
+    muted: '#7a6b5c',
+    divider: 'rgba(130, 112, 92, 0.45)',
+    stampBg: 'rgba(182, 86, 60, 0.1)',
+    stampColor: '#a64830',
+    stampBorder: 'rgba(166, 72, 48, 0.55)',
+    barColor: '#2d241d',
+    dark: false,
+  },
+  matcha: {
+    id: 'matcha',
+    label: '抹茶',
+    swatch: '#e5efe1',
+    swatchBorder: '#9fb89a',
+    ink: '#1f3026',
+    muted: '#5d7364',
+    divider: 'rgba(93, 115, 100, 0.42)',
+    stampBg: 'rgba(58, 112, 74, 0.1)',
+    stampColor: '#316441',
+    stampBorder: 'rgba(49, 100, 65, 0.5)',
+    barColor: '#1f3026',
+    dark: false,
+  },
+  sunset: {
+    id: 'sunset',
+    label: '晚霞',
+    swatch: '#f9e3d5',
+    swatchBorder: '#d9a993',
+    ink: '#3a2724',
+    muted: '#876560',
+    divider: 'rgba(150, 108, 100, 0.42)',
+    stampBg: 'rgba(184, 92, 78, 0.1)',
+    stampColor: '#a54a3d',
+    stampBorder: 'rgba(165, 74, 61, 0.52)',
+    barColor: '#3a2724',
+    dark: false,
+  },
+  starlight: {
+    id: 'starlight',
+    label: '星图',
+    swatch: '#222c44',
+    swatchBorder: '#9b8861',
+    ink: '#f6ebd5',
+    muted: '#c5b494',
+    divider: 'rgba(218, 196, 152, 0.38)',
+    stampBg: 'rgba(232, 198, 134, 0.12)',
+    stampColor: '#e8c686',
+    stampBorder: 'rgba(232, 198, 134, 0.58)',
+    barColor: '#eadbc0',
+    dark: true,
+  },
+}
+
+const CUSTOM_PAPER_PROMPT =
+  'Vertical 3:4 minimalist Japanese fine-art handmade stationery paper texture background, soft watercolor wash and tiny delicate seasonal illustrations ONLY at the top and bottom margins, the center 80% stays clean, evenly lit, low-contrast matte paper grain for crisp receipt typography. No text, no numbers, no borders.'
 
 const POSE_COPY = {
   idle: {
-    tag: '🐾 安静陪跑中',
-    tagClass: '',
-    text: '我在这儿安静陪你写代码，等你让 AI 跑任务时，我再趁空窗期端水过来~',
-    science: '零打断模式：绝不在你打字时弹窗。开启「⚡」后下次 AI 一思考就会自动端水/护眼。',
-    cta: '摸摸头 🐾',
+    tag: '安静陪跑',
+    tone: 'neutral',
+    text: '我在这儿安安静静陪你写代码，等你让 AI 跑长任务时，我再趁空窗期端水过来。',
+    science: '零打断机制：不在你打字时弹窗；点亮「AI 同步」后，下次模型一思考就会自然提醒。',
+    cta: '摸摸头',
   },
   offer_water: {
-    tag: '💧 趁 AI 忙先喝口水',
-    tagClass: 'water',
-    text: '趁 DeepSeek 还在跑代码，先喝两口温水吧！我双手捧好递给你啦~',
-    science: '小贴士：连续盯屏 45 分钟不补水，专注力和眼表泪膜都会一起掉线哦。',
-    cta: '喝完啦 💧',
+    tag: '端水小提醒',
+    tone: 'water',
+    text: '趁 DeepSeek 还在运转，先喝两口温水吧。我双手捧稳递给你啦。',
+    science: '节律建议：不用一次灌半瓶，趁工具执行的 15 秒补水 2–3 口最容易坚持。',
+    cta: '喝完啦',
   },
   eye_care: {
-    tag: '🔭 20-20-20 护眼时刻',
-    tagClass: 'eye',
-    text: '先别盯着流式输出啦！跟我望向 6 米外远方 20 秒，AI 跑完我会轻柔响铃叫你。',
-    science: '眼科微科普：盯屏时眨眼会从 20 次/分降到 5 次/分，远眺 20 秒能让睫状肌真正松弛。',
-    cta: '护眼完成 ✨',
+    tag: '20-20-20 护眼',
+    tone: 'eye',
+    text: '先别盯着流式输出啦，跟我望向 6 米外远方 20 秒，任务跑完我会轻声叫你。',
+    science: 'AAO 眼科共识：盯屏时眨眼会从约 20 次/分降到 5 次/分，远眺与主动眨眼才是缓解视疲劳的关键。',
+    cta: '远眺完成',
   },
   stretch: {
-    tag: '🙆 久坐伸个大懒腰',
-    tagClass: '',
-    text: '已经连续 Vibe Coding 很久啦！双臂举高跟本喵一起伸 10 秒大懒腰~',
-    science: '肩颈提醒：低头前倾 30° 时颈椎承重近 18 公斤，抬头慢转两圈立刻松一大截。',
-    cta: '伸完舒服多了 🙆',
+    tag: '肩颈舒展',
+    tone: 'warm',
+    text: '已经连续专注很久啦，双臂举高跟本喵一起伸 10 秒大懒腰、慢慢转两圈脖子。',
+    science: '体态贴士：头前倾 30° 时颈椎承重接近 18 kg，趁等待间隙抬头展开胸廓立刻松很多。',
+    cta: '活动好了',
   },
   happy: {
-    tag: '🎉 太棒啦！干杯庆祝',
-    tagClass: 'water',
-    text: '耶！！为你照顾好自己干杯！身体和代码一样，长期在线才最酷~',
-    science: '已记入今日健康账本，随时可以点 🧾 吐一张今日健康小票。',
-    cta: '收起气泡',
+    tag: '打卡完成',
+    tone: 'water',
+    text: '为你好好照顾自己干杯。身体和代码一样，长期稳定在线才最酷。',
+    science: '已记入今日健康手账，随时可以打开小票工坊，选一张喜欢的纸纹打印留念。',
+    cta: '收起卡片',
   },
   sleepy: {
-    tag: '🌙 深夜护肝小警报',
-    tagClass: 'sleep',
-    text: '已经很晚啦，本喵抱好小枕头都要困了…先罩一层暖纸护眼柔光，早点收尾休息吧？',
-    science: '深夜强蓝光会延迟褪黑素分泌，暖纸滤镜可降低屏幕刺激。',
-    cta: '开启暖纸护眼 🌙',
+    tag: '深夜护肝提醒',
+    tone: 'sleep',
+    text: '夜深啦，本喵抱好小枕头都要困了。先切到 2800K 琥珀书页，收个尾早点休息吧。',
+    science: '昼夜节律：视网膜 ipRGC 对 460–480 nm 蓝光最敏感，睡前降低色温并保持环境补光更利于入睡。',
+    cta: '切到 2800K 琥珀纸',
   },
+}
+
+/** Crisp 1.5px warm-ink stationery SVG icons (Zero system emojis on chrome!) */
+function Icon({ name, size = 15, strokeWidth = 1.65 }) {
+  const base = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    style: { display: 'block', flexShrink: 0 },
+  }
+  switch (name) {
+    case 'cat':
+      return h('svg', base,
+        h('path', { d: 'M5 10L4 4.5L9.2 7.5C10.9 7 13.1 7 14.8 7.5L20 4.5L19 10C20.3 11.4 21 13.1 21 15C21 18.8 17 21 12 21C7 21 3 18.8 3 15C3 13.1 3.7 11.4 5 10Z' }),
+        h('circle', { cx: 9.2, cy: 13.8, r: 0.9, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 14.8, cy: 13.8, r: 0.9, fill: 'currentColor', stroke: 'none' }),
+        h('path', { d: 'M10.8 16.2C11.4 16.8 12.6 16.8 13.2 16.2' })
+      )
+    case 'water':
+      return h('svg', base,
+        h('path', { d: 'M6.5 4.5H17.5L16.1 19.2C16 20.1 15.2 20.8 14.3 20.8H9.7C8.8 20.8 8 20.1 7.9 19.2L6.5 4.5Z' }),
+        h('path', { d: 'M7.2 11.5C9 10.6 10.8 12.4 12.5 11.5C14.1 10.7 15.4 11.8 16.8 11.4' })
+      )
+    case 'eye':
+      return h('svg', base,
+        h('path', { d: 'M2.5 12C5 7.6 8.3 5.5 12 5.5C15.7 5.5 19 7.6 21.5 12C19 16.4 15.7 18.5 12 18.5C8.3 18.5 5 16.4 2.5 12Z' }),
+        h('circle', { cx: 12, cy: 12, r: 3 })
+      )
+    case 'stretch':
+      return h('svg', base,
+        h('circle', { cx: 12, cy: 7.5, r: 2.3 }),
+        h('path', { d: 'M6 5.5C7.6 8.8 9.6 10.8 12 10.8C14.4 10.8 16.4 8.8 18 5.5' }),
+        h('path', { d: 'M12 10.8V19.5' }),
+        h('path', { d: 'M8.8 19.5L12 15.8L15.2 19.5' })
+      )
+    case 'lamp':
+      return h('svg', base,
+        h('path', { d: 'M19 14.8A7.2 7.2 0 1 1 9.2 5A5.6 5.6 0 0 0 19 14.8Z' }),
+        h('path', { d: 'M16.5 5.5V7.5M15.5 6.5H17.5' })
+      )
+    case 'pulse':
+      return h('svg', base,
+        h('path', { d: 'M3 12H7.2L9.8 6.5L14.2 17.5L16.8 12H21' })
+      )
+    case 'receipt':
+      return h('svg', base,
+        h('path', { d: 'M6 3.5H18V20.5L15.6 18.8L13.2 20.5L10.8 18.8L8.4 20.5L6 18.8V3.5Z' }),
+        h('path', { d: 'M9 8.5H15M9 12H15M9 15.2H12.5' })
+      )
+    case 'download':
+      return h('svg', base,
+        h('path', { d: 'M12 4.5V15M12 15L8 11M12 15L16 11' }),
+        h('path', { d: 'M5 19H19' })
+      )
+    case 'upload':
+      return h('svg', base,
+        h('path', { d: 'M12 15.5V5M12 5L8 9M12 5L16 9' }),
+        h('path', { d: 'M5 19H19' })
+      )
+    case 'copy':
+      return h('svg', base,
+        h('rect', { x: 9, y: 9, width: 10.5, height: 10.5, rx: 2 }),
+        h('path', { d: 'M5.5 15H5A1.5 1.5 0 0 1 3.5 13.5V5A1.5 1.5 0 0 1 5 3.5H13.5A1.5 1.5 0 0 1 15 5V5.5' })
+      )
+    case 'check':
+      return h('svg', base, h('path', { d: 'M5 12.5L9.5 17L19 7.5' }))
+    case 'close':
+      return h('svg', base, h('path', { d: 'M6 6L18 18M18 6L6 18' }))
+    case 'minus':
+      return h('svg', base, h('path', { d: 'M6 12H18' }))
+    case 'sun':
+      return h('svg', base,
+        h('circle', { cx: 12, cy: 12, r: 4 }),
+        h('path', { d: 'M12 3V5M12 19V21M3 12H5M19 12H21M5.6 5.6L7.1 7.1M16.9 16.9L18.4 18.4M18.4 5.6L16.9 7.1M7.1 16.9L5.6 18.4' })
+      )
+    case 'replay':
+      return h('svg', base,
+        h('path', { d: 'M4 12A8 8 0 1 1 6.3 17.6' }),
+        h('path', { d: 'M4 7.5V12.5H9' })
+      )
+    default:
+      return null
+  }
 }
 
 const CSS_TEXT = `
@@ -67,22 +272,26 @@ const CSS_TEXT = `
   inset: 0;
   pointer-events: none;
   z-index: 9500;
-  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
 }
-.cwc-night-tint {
+.cwc-root *, .cwc-root *::before, .cwc-root *::after {
+  box-sizing: border-box;
+}
+.cwc-kelvin-layer {
   position: fixed;
   inset: 0;
-  background: rgba(255, 174, 82, 0.11);
-  mix-blend-mode: multiply;
   pointer-events: none;
   z-index: 9490;
-  transition: opacity 0.45s ease;
+  transition: background-color 0.55s ease, opacity 0.55s ease;
 }
-@media (prefers-color-scheme: dark) {
-  .cwc-night-tint {
-    background: rgba(255, 168, 76, 0.09);
-    mix-blend-mode: screen;
-  }
+.cwc-glare-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9491;
+  transition: opacity 0.55s ease;
 }
 .cwc-anchor {
   position: fixed;
@@ -94,86 +303,103 @@ const CSS_TEXT = `
   touch-action: none;
   z-index: 9510;
 }
-.cwc-bubble {
-  width: 278px;
-  background: #fffbf4;
-  color: #36271d;
-  border: 2px solid #5c4333;
+
+/* Editorial Rice-Paper Popover Card (Bubble & Eye-Care Panel) */
+.cwc-card {
+  width: 292px;
+  background: rgba(253, 250, 244, 0.96);
+  color: #32261e;
+  border: 1px solid rgba(114, 92, 72, 0.22);
   border-radius: 16px;
-  padding: 12px 14px;
-  margin-bottom: 8px;
-  box-shadow: 0 12px 32px rgba(15, 10, 6, 0.34);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  backdrop-filter: blur(14px);
+  box-shadow:
+    0 2px 6px rgba(34, 24, 16, 0.06),
+    0 16px 38px rgba(24, 17, 11, 0.18);
   position: relative;
-  animation: cwcPop 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+  animation: cwcPop 0.28s cubic-bezier(0.22, 1.28, 0.36, 1);
 }
-.cwc-bubble::after {
+.cwc-card::after {
   content: "";
   position: absolute;
-  bottom: -8px;
-  right: 54px;
-  width: 12px;
-  height: 12px;
-  background: #fffbf4;
-  border-right: 2px solid #5c4333;
-  border-bottom: 2px solid #5c4333;
+  bottom: -6px;
+  right: 56px;
+  width: 11px;
+  height: 11px;
+  background: rgba(253, 250, 244, 0.96);
+  border-right: 1px solid rgba(114, 92, 72, 0.22);
+  border-bottom: 1px solid rgba(114, 92, 72, 0.22);
   transform: rotate(45deg);
 }
 @keyframes cwcPop {
-  0% { opacity: 0; transform: translateY(8px) scale(0.93); }
+  0% { opacity: 0; transform: translateY(7px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-.cwc-bhead {
+
+.cwc-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
-.cwc-tag {
+.cwc-kicker {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #8b5a3c;
+  padding: 2px 8px 2px 6px;
   border-radius: 999px;
-  background: #f4e4d3;
-  color: #9e5328;
+  background: rgba(196, 134, 92, 0.12);
 }
-.cwc-tag.water { background: #dff2fc; color: #196e9b; }
-.cwc-tag.eye { background: #e3f5e6; color: #266c36; }
-.cwc-tag.sleep { background: #f3e8ff; color: #6738a3; }
-.cwc-close {
+.cwc-kicker.water { background: rgba(66, 146, 186, 0.11); color: #2b6f93; }
+.cwc-kicker.eye { background: rgba(68, 136, 88, 0.11); color: #2f6c42; }
+.cwc-kicker.sleep { background: rgba(108, 86, 152, 0.11); color: #5b4487; }
+.cwc-kicker.neutral { background: rgba(114, 98, 84, 0.1); color: #675749; }
+
+.cwc-icon-x {
+  width: 24px;
+  height: 24px;
   border: none;
   background: transparent;
-  color: #8c7767;
-  font-size: 14px;
-  line-height: 1;
+  color: #8c7b6c;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  padding: 2px 5px;
-  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
 }
-.cwc-close:hover { background: #f2e8dc; color: #36271d; }
+.cwc-icon-x:hover { background: rgba(114, 92, 72, 0.1); color: #32261e; }
+
 .cwc-text {
   font-size: 13px;
-  line-height: 1.52;
-  font-weight: 600;
-  color: #36271d;
+  line-height: 1.6;
+  font-weight: 500;
+  color: #2f241c;
 }
-.cwc-science {
-  margin-top: 6px;
-  font-size: 11px;
-  line-height: 1.48;
-  color: #7c6758;
-  background: #f6efe4;
-  padding: 6px 8px;
-  border-radius: 8px;
-}
-.cwc-eye-row {
+.cwc-note {
   margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #766556;
+  background: rgba(235, 226, 212, 0.55);
+  border-left: 2px solid rgba(176, 132, 98, 0.45);
+  padding: 6px 9px;
+  border-radius: 0 7px 7px 0;
+}
+
+.cwc-eye-row {
+  margin-top: 10px;
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(68, 136, 88, 0.07);
 }
 .cwc-ring {
   width: 38px;
@@ -187,47 +413,147 @@ const CSS_TEXT = `
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #fffbf4;
+  background: #fdfaf4;
   display: grid;
   place-items: center;
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 11px;
   font-weight: 700;
-  color: #266c36;
+  color: #2f6c42;
 }
 .cwc-eye-cue {
   font-size: 11.5px;
-  line-height: 1.4;
-  color: #2f5e39;
+  line-height: 1.45;
+  color: #2c5739;
 }
+
 .cwc-cta-row {
   display: flex;
   gap: 7px;
-  margin-top: 9px;
+  margin-top: 11px;
 }
-.cwc-cta-main {
+.cwc-btn-primary {
   flex: 1;
-  border: none;
-  border-radius: 9px;
-  background: #523b2c;
-  color: #fff9f0;
-  padding: 7px 10px;
+  border: 1px solid rgba(56, 41, 31, 0.9);
+  border-radius: 10px;
+  background: #423125;
+  color: #fcf8f0;
+  padding: 7px 12px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.2px;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.16s ease, transform 0.12s ease;
 }
-.cwc-cta-main:hover { background: #3e2b1f; }
-.cwc-cta-sub {
-  border: 1px solid #d9cbbd;
-  background: transparent;
-  color: #7c6758;
-  border-radius: 9px;
+.cwc-btn-primary:hover { background: #2f2219; transform: translateY(-0.5px); }
+.cwc-btn-ghost {
+  border: 1px solid rgba(114, 92, 72, 0.24);
+  background: rgba(255, 255, 255, 0.55);
+  color: #6b5a4c;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.cwc-btn-ghost:hover { background: rgba(235, 226, 212, 0.72); color: #32261e; }
+
+/* Scientific Kelvin Warm-Paper Controls */
+.cwc-kelvin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.cwc-kbtn {
+  border: 1px solid rgba(114, 92, 72, 0.2);
+  background: rgba(255, 255, 255, 0.72);
+  color: #4a3b30;
+  border-radius: 10px;
   padding: 7px 9px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+.cwc-kbtn:hover { border-color: rgba(178, 114, 72, 0.55); background: #fff; }
+.cwc-kbtn.active {
+  border-color: #a66238;
+  background: rgba(224, 152, 102, 0.15);
+  color: #2f2117;
+}
+.cwc-kbtn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   font-size: 11.5px;
   font-weight: 600;
+}
+.cwc-kbtn-sub {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 10px;
+  color: #826f5e;
+  margin-top: 2px;
+}
+.cwc-slider-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: #6f5e50;
+}
+.cwc-slider-row input[type="range"] {
+  flex: 1;
+  accent-color: #9e5c34;
+  height: 4px;
   cursor: pointer;
 }
-.cwc-cta-sub:hover { background: #f2e8dc; }
+.cwc-auto-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(114, 92, 72, 0.2);
+  font-size: 11.5px;
+  color: #4f4034;
+}
+.cwc-switch {
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  border: none;
+  background: #d5c9ba;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.cwc-switch.on { background: #9e5c34; }
+.cwc-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fffdf9;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: transform 0.2s ease;
+}
+.cwc-switch.on::after { transform: translateX(15px); }
+
+/* Cat Sprite Stage */
 .cwc-stage {
   position: relative;
   width: 136px;
@@ -241,33 +567,33 @@ const CSS_TEXT = `
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.26));
+  filter: drop-shadow(0 8px 16px rgba(24, 16, 10, 0.22));
   transform-origin: bottom center;
   will-change: transform;
 }
-.cwc-pose-idle .cwc-cat-img { animation: cwcBreathe 3.4s ease-in-out infinite; }
-.cwc-pose-offer_water .cwc-cat-img { animation: cwcNudge 2.1s ease-in-out infinite; }
-.cwc-pose-eye_care .cwc-cat-img { animation: cwcPeer 3.2s ease-in-out infinite; }
-.cwc-pose-stretch .cwc-cat-img { animation: cwcStretch 2.4s ease-in-out infinite; }
+.cwc-pose-idle .cwc-cat-img { animation: cwcBreathe 3.6s ease-in-out infinite; }
+.cwc-pose-offer_water .cwc-cat-img { animation: cwcNudge 2.2s ease-in-out infinite; }
+.cwc-pose-eye_care .cwc-cat-img { animation: cwcPeer 3.4s ease-in-out infinite; }
+.cwc-pose-stretch .cwc-cat-img { animation: cwcStretch 2.5s ease-in-out infinite; }
 .cwc-pose-happy .cwc-cat-img { animation: cwcHop 0.72s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
-.cwc-pose-sleepy .cwc-cat-img { animation: cwcSleepy 3.8s ease-in-out infinite; }
+.cwc-pose-sleepy .cwc-cat-img { animation: cwcSleepy 4s ease-in-out infinite; }
 @keyframes cwcBreathe {
   0%, 100% { transform: scaleY(1) translateY(0); }
-  50% { transform: scaleY(1.025) scaleX(0.988) translateY(-2px); }
+  50% { transform: scaleY(1.024) scaleX(0.988) translateY(-2px); }
 }
 @keyframes cwcNudge {
   0%, 100% { transform: translateY(0) rotate(0deg); }
-  45% { transform: translateY(-5px) rotate(-2deg) scale(1.02); }
-  75% { transform: translateY(-2px) rotate(1.5deg); }
+  45% { transform: translateY(-5px) rotate(-1.8deg) scale(1.02); }
+  75% { transform: translateY(-2px) rotate(1.4deg); }
 }
 @keyframes cwcPeer {
   0%, 100% { transform: rotate(0deg) translateY(0); }
-  50% { transform: rotate(2.5deg) translateY(-3px); }
+  50% { transform: rotate(2.2deg) translateY(-2.5px); }
 }
 @keyframes cwcStretch {
   0%, 100% { transform: scaleY(1) rotate(0deg); }
-  45% { transform: scaleY(1.055) scaleX(0.96) rotate(-2deg) translateY(-4px); }
-  80% { transform: scaleY(1.02) rotate(2deg); }
+  45% { transform: scaleY(1.05) scaleX(0.965) rotate(-1.8deg) translateY(-4px); }
+  80% { transform: scaleY(1.02) rotate(1.8deg); }
 }
 @keyframes cwcHop {
   0%, 100% { transform: translateY(0) scale(1); }
@@ -275,91 +601,181 @@ const CSS_TEXT = `
   70% { transform: translateY(0) scale(1.03, 0.95); }
 }
 @keyframes cwcSleepy {
-  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
-  50% { transform: rotate(1.8deg) translateY(2px); }
+  0%, 100% { transform: rotate(-1.4deg) translateY(0); }
+  50% { transform: rotate(1.6deg) translateY(2px); }
 }
-.cwc-status-dot {
+
+.cwc-live-pill {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 10px;
-  font-weight: 700;
-  padding: 2px 6px;
+  font-weight: 600;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(28, 24, 22, 0.84);
-  color: #f6e7d8;
-  border: 1px solid rgba(224, 139, 92, 0.45);
-  box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+  background: rgba(34, 28, 24, 0.86);
+  color: #f4e6d4;
+  border: 1px solid rgba(226, 166, 120, 0.38);
+  backdrop-filter: blur(8px);
   pointer-events: none;
 }
+.cwc-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e59c6c;
+  animation: cwcBlink 1.3s ease-in-out infinite;
+}
+@keyframes cwcBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Bespoke Warm-Walnut Stationery Mini Dock (Zero System Emojis) */
 .cwc-dock {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 3px;
-  margin-top: 2px;
+  gap: 2px;
+  margin-top: 3px;
   padding: 4px 6px;
   border-radius: 999px;
-  background: rgba(28, 24, 22, 0.9);
-  border: 1px solid rgba(255, 232, 210, 0.16);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
-  opacity: 0.25;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  background: rgba(34, 28, 24, 0.86);
+  border: 1px solid rgba(248, 236, 220, 0.14);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(18, 12, 8, 0.28);
+  opacity: 0.38;
+  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 .cwc-anchor:hover .cwc-dock,
 .cwc-anchor.cwc-expanded .cwc-dock {
   opacity: 1;
 }
 .cwc-dbtn {
-  border: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
   background: transparent;
-  color: #d9cfc4;
-  font-size: 12px;
-  padding: 4px 6px;
-  border-radius: 999px;
+  color: #d8cdc0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  line-height: 1;
+  transition: all 0.16s ease;
 }
-.cwc-dbtn:hover { background: rgba(224, 139, 92, 0.22); color: #fff; }
-.cwc-dbtn.active { background: #e08b5c; color: #1d140f; font-weight: 700; }
+.cwc-dbtn:hover {
+  background: rgba(248, 236, 220, 0.12);
+  color: #fffaf2;
+  transform: translateY(-1px);
+}
+.cwc-dbtn.active {
+  background: rgba(226, 154, 104, 0.22);
+  border-color: rgba(226, 154, 104, 0.55);
+  color: #f4be96;
+}
+.cwc-dsep {
+  width: 1px;
+  height: 14px;
+  background: rgba(248, 236, 220, 0.14);
+  margin: 0 2px;
+}
+
+/* =========================================================
+   PERSONALIZED RECEIPT STUDIO MODAL
+   ========================================================= */
 .cwc-modal-mask {
   position: fixed;
   inset: 0;
   pointer-events: auto;
-  background: rgba(12, 10, 8, 0.68);
-  backdrop-filter: blur(5px);
+  background: rgba(18, 15, 12, 0.66);
+  backdrop-filter: blur(7px);
   display: grid;
   place-items: center;
   z-index: 9600;
+  padding: 20px;
 }
-.cwc-printer-wrap {
+.cwc-studio {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  max-width: 720px;
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 720px) {
+  .cwc-studio { flex-direction: column; align-items: center; }
+}
+.cwc-printer-col {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
 }
 .cwc-printer-slot {
-  width: 332px;
-  height: 14px;
-  background: #2b2521;
+  width: 348px;
+  height: 18px;
+  background: linear-gradient(180deg, #3c332c 0%, #241e1a 60%, #191512 100%);
   border-radius: 999px;
-  border: 2px solid #4a4039;
-  box-shadow: inset 0 4px 8px rgba(0,0,0,0.7);
-  z-index: 2;
+  border: 1px solid rgba(236, 198, 152, 0.24);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.78), 0 8px 20px rgba(0, 0, 0, 0.34);
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cwc-printer-slot::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0b97b;
+  box-shadow: 0 0 8px rgba(240, 185, 123, 0.85);
+  animation: cwcFilamentLed 1.8s ease-in-out infinite;
+}
+.cwc-printer-slot::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 22px;
+  right: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(245, 186, 122, 0.85), rgba(255, 224, 182, 0.95), rgba(245, 186, 122, 0.85), transparent);
+  filter: blur(1px);
+  opacity: 0;
+  animation: cwcThermalGlow 2.4s ease-out forwards;
+}
+@keyframes cwcFilamentLed {
+  0%, 100% { opacity: 0.95; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.86); }
+}
+@keyframes cwcThermalGlow {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  66% { opacity: 0.85; }
+  100% { opacity: 0; }
 }
 .cwc-rcpt-clip {
-  width: 306px;
+  width: 322px;
   overflow: hidden;
-  margin-top: -7px;
-  padding-top: 7px;
+  margin-top: -9px;
+  padding: 9px 2px 14px;
+  perspective: 920px;
 }
 .cwc-rcpt-paper {
-  background: #faf6ed;
-  color: #26201a;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  padding: 20px 20px 24px;
-  box-shadow: 0 18px 42px rgba(0,0,0,0.45);
-  animation: cwcFeed 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "PingFang SC", monospace;
+  padding: 24px 22px 28px;
+  box-shadow: 0 22px 50px rgba(10, 7, 5, 0.46);
+  transform-origin: top center;
+  will-change: transform, opacity;
+  animation: cwcRitualFeed 2.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   clip-path: polygon(
     0 0, 100% 0, 100% calc(100% - 9px),
     96% 100%, 92% calc(100% - 7px), 88% 100%, 84% calc(100% - 7px),
@@ -371,49 +787,201 @@ const CSS_TEXT = `
     0 100%
   );
 }
-@keyframes cwcFeed {
-  0% { transform: translateY(-96%); }
-  100% { transform: translateY(0); }
+/* 4-Act Ritual: micro-stepped thermal feed + weightless washi flutter settle */
+@keyframes cwcRitualFeed {
+  0%   { transform: translateY(-96%) rotateX(14deg) rotateZ(0deg); opacity: 0.72; }
+  16%  { transform: translateY(-76%) rotateX(11deg) rotateZ(-0.4deg); opacity: 0.92; }
+  22%  { transform: translateY(-73%) rotateX(10deg) rotateZ(-0.3deg); }
+  38%  { transform: translateY(-48%) rotateX(8deg) rotateZ(0.45deg); opacity: 1; }
+  45%  { transform: translateY(-45%) rotateX(7deg) rotateZ(0.3deg); }
+  62%  { transform: translateY(-14%) rotateX(5deg) rotateZ(-0.55deg); }
+  74%  { transform: translateY(3px) rotateX(6deg) rotateZ(-0.95deg); }
+  87%  { transform: translateY(-1px) rotateX(-2.2deg) rotateZ(0.45deg); }
+  100% { transform: translateY(0) rotateX(0deg) rotateZ(0deg); opacity: 1; }
+}
+/* Soft pearl-gold sheen sweeping across paper fibers after settling */
+.cwc-rcpt-paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(118deg, transparent 28%, rgba(255, 248, 232, 0.34) 48%, transparent 66%);
+  transform: translateX(-130%);
+  pointer-events: none;
+  z-index: 3;
+  animation: cwcPaperSheen 1.1s ease-out 1.85s forwards;
+}
+@keyframes cwcPaperSheen {
+  0% { transform: translateX(-130%); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translateX(130%); opacity: 0; }
+}
+/* Staggered Ink-Bloom Develop reveal (thermal ink crystallizing into washi fiber) */
+.cwc-ink-row {
+  opacity: 0;
+  filter: blur(2.2px);
+  animation: cwcInkBloom 0.55s ease-out forwards;
+}
+@keyframes cwcInkBloom {
+  0% { opacity: 0; filter: blur(2.4px); transform: translateY(-2px); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.cwc-rcpt-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cwc-rcpt-body {
+  position: relative;
+  z-index: 1;
 }
 .cwc-rcpt-head {
   text-align: center;
-  border-bottom: 1px dashed #b9ac9b;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
 }
-.cwc-rcpt-head img { width: 64px; height: 64px; object-fit: contain; }
+.cwc-rcpt-head img {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
 .cwc-rcpt-line {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  margin: 6px 0;
+  font-size: 11.5px;
+  margin: 6.5px 0;
 }
-.cwc-rcpt-div { border-top: 1px dashed #b9ac9b; margin: 9px 0; }
+.cwc-rcpt-div {
+  margin: 10px 0;
+  border-top: 1px dashed;
+}
 .cwc-rcpt-total {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   font-size: 13px;
   font-weight: 700;
-  margin: 8px 0;
+  margin: 9px 0;
+}
+.cwc-stamp {
+  display: inline-block;
+  margin: 6px auto 2px;
+  padding: 2px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  border-radius: 4px;
+  border: 1.5px solid;
+  opacity: 0;
+  transform: rotate(-2deg) scale(1.42);
+  animation: cwcStampPress 0.42s cubic-bezier(0.22, 1.4, 0.36, 1) 1.72s forwards;
+}
+@keyframes cwcStampPress {
+  0% { opacity: 0; transform: rotate(-6deg) scale(1.48); filter: blur(1.5px); }
+  65% { opacity: 1; transform: rotate(-1.6deg) scale(0.95); filter: blur(0); }
+  100% { opacity: 1; transform: rotate(-2deg) scale(1); filter: blur(0); }
+}
+.cwc-rcpt-memo {
+  text-align: center;
+  font-size: 11px;
+  font-style: italic;
+  margin: 8px 0 4px;
+  opacity: 0.9;
 }
 .cwc-barcode {
-  height: 32px;
+  height: 30px;
   margin: 10px auto 6px;
-  width: 84%;
-  background: repeating-linear-gradient(
-    90deg,
-    #26201a 0 2px, transparent 2px 4px,
-    #26201a 4px 5px, transparent 5px 8px,
-    #26201a 8px 11px, transparent 11px 13px,
-    #26201a 13px 14px, transparent 14px 17px
-  );
+  width: 82%;
 }
+
+/* Right-side Customization Panel */
+.cwc-side-panel {
+  width: 268px;
+  background: rgba(252, 249, 242, 0.96);
+  color: #32261e;
+  border: 1px solid rgba(114, 92, 72, 0.24);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 18px 40px rgba(10, 7, 5, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.cwc-panel-sec-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7c6858;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.cwc-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+.cwc-swatch {
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 6px 4px;
+  background: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #4f4034;
+  transition: all 0.16s ease;
+}
+.cwc-swatch:hover { transform: translateY(-1px); background: #fff; }
+.cwc-swatch.active {
+  border-color: #9e5c34;
+  background: rgba(224, 152, 102, 0.14);
+  font-weight: 600;
+}
+.cwc-swatch-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background-size: cover;
+  background-position: center;
+}
+.cwc-memo-input {
+  width: 100%;
+  border: 1px solid rgba(114, 92, 72, 0.25);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.82);
+  color: #32261e;
+  outline: none;
+  font-family: inherit;
+}
+.cwc-memo-input:focus { border-color: #9e5c34; background: #fff; }
 `
 
 function todayKey() {
   const d = new Date()
   const p = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+function getCircadianPresetId() {
+  const hr = new Date().getHours()
+  if (hr >= 22 || hr < 7) return 'amber'
+  if (hr >= 18) return 'sunset'
+  return 'dayPaper'
+}
+
+function getWellnessStamp(prefs) {
+  if (prefs.water >= 5 && prefs.eye >= 3) return 'WELLNESS MASTER · 满分续航'
+  if (prefs.water >= 4) return 'HYDRATED CODER · 补水达人'
+  if (prefs.eye >= 2) return 'EYE GUARDIAN · 护眼标兵'
+  if (prefs.stretch >= 2) return 'POSTURE PRO · 舒展达人'
+  const hr = new Date().getHours()
+  if (hr >= 23 || hr < 5) return 'NIGHT OWL CARE · 深夜陪伴'
+  return 'COZY CODER · 温柔续航'
 }
 
 function loadPrefs() {
@@ -426,8 +994,14 @@ function loadPrefs() {
     stretch: 0,
     tasks: 0,
     soundOn: true,
-    nightFilter: false,
-    triggerOnNextRun: true, // Armed on first launch so user sees live AI-triggered water immediately!
+    eyePreset: 'off',
+    eyeAuto: false,
+    eyeIntensity: 80,
+    paperTheme: 'washi',
+    customPaperUrl: '',
+    customPaperDark: false,
+    memo: '',
+    triggerOnNextRun: true,
     lastWaterAt: 0,
     lastEyeAt: 0,
     lastStretchAt: 0,
@@ -442,6 +1016,10 @@ function loadPrefs() {
         ...fallback,
         skin: parsed.skin === 'cream' ? 'cream' : 'calico',
         soundOn: parsed.soundOn !== false,
+        eyePreset: parsed.eyePreset || 'off',
+        eyeAuto: Boolean(parsed.eyeAuto),
+        eyeIntensity: typeof parsed.eyeIntensity === 'number' ? parsed.eyeIntensity : 80,
+        paperTheme: parsed.paperTheme || 'washi',
         pos: parsed.pos || null,
       }
     }
@@ -453,7 +1031,12 @@ function loadPrefs() {
 
 function savePrefs(prefs) {
   try {
-    window.localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs))
+    const toStore = { ...prefs }
+    // Avoid exceeding localStorage quota with very large user-uploaded images
+    if (toStore.customPaperUrl && toStore.customPaperUrl.length > 260000) {
+      toStore.customPaperUrl = ''
+    }
+    window.localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(toStore))
   } catch {}
 }
 
@@ -470,14 +1053,49 @@ function playTone(type, enabled) {
       const gain = sharedAudioCtx.createGain()
       osc.type = 'sine'
       osc.frequency.setValueAtTime(520, now)
-      osc.frequency.exponentialRampToValueAtTime(980, now + 0.14)
+      osc.frequency.exponentialRampToValueAtTime(960, now + 0.13)
       gain.gain.setValueAtTime(0.001, now)
-      gain.gain.linearRampToValueAtTime(0.11, now + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22)
+      gain.gain.linearRampToValueAtTime(0.1, now + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2)
       osc.connect(gain)
       gain.connect(sharedAudioCtx.destination)
       osc.start(now)
-      osc.stop(now + 0.24)
+      osc.stop(now + 0.22)
+    } else if (type === 'print') {
+      // Soft rhythmic paper-feed micro-rustles + gentle inked stamp thud at 1.72s
+      const ticks = [0.06, 0.24, 0.44, 0.64, 0.86, 1.08, 1.32]
+      ticks.forEach((dt) => {
+        const bufferSize = Math.floor(sharedAudioCtx.sampleRate * 0.045)
+        const noiseBuf = sharedAudioCtx.createBuffer(1, bufferSize, sharedAudioCtx.sampleRate)
+        const data = noiseBuf.getChannelData(0)
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45))
+        const src = sharedAudioCtx.createBufferSource()
+        src.buffer = noiseBuf
+        const filter = sharedAudioCtx.createBiquadFilter()
+        filter.type = 'bandpass'
+        filter.frequency.setValueAtTime(1900, now + dt)
+        filter.Q.setValueAtTime(1.4, now + dt)
+        const g = sharedAudioCtx.createGain()
+        g.gain.setValueAtTime(0.055, now + dt)
+        g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.05)
+        src.connect(filter)
+        filter.connect(g)
+        g.connect(sharedAudioCtx.destination)
+        src.start(now + dt)
+      })
+      // Gentle ceramic stamp thud when seal lands
+      const stampOsc = sharedAudioCtx.createOscillator()
+      const stampGain = sharedAudioCtx.createGain()
+      stampOsc.type = 'sine'
+      stampOsc.frequency.setValueAtTime(195, now + 1.72)
+      stampOsc.frequency.exponentialRampToValueAtTime(78, now + 1.84)
+      stampGain.gain.setValueAtTime(0.001, now + 1.72)
+      stampGain.gain.linearRampToValueAtTime(0.11, now + 1.735)
+      stampGain.gain.exponentialRampToValueAtTime(0.001, now + 1.88)
+      stampOsc.connect(stampGain)
+      stampGain.connect(sharedAudioCtx.destination)
+      stampOsc.start(now + 1.72)
+      stampOsc.stop(now + 1.9)
     } else if (type === 'chime') {
       ;[659.25, 880].forEach((freq, idx) => {
         const osc = sharedAudioCtx.createOscillator()
@@ -485,112 +1103,186 @@ function playTone(type, enabled) {
         osc.type = 'triangle'
         osc.frequency.setValueAtTime(freq, now + idx * 0.12)
         gain.gain.setValueAtTime(0.001, now + idx * 0.12)
-        gain.gain.linearRampToValueAtTime(0.1, now + idx * 0.12 + 0.02)
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.42)
+        gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.12 + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.4)
         osc.connect(gain)
         gain.connect(sharedAudioCtx.destination)
         osc.start(now + idx * 0.12)
-        osc.stop(now + idx * 0.12 + 0.45)
+        osc.stop(now + idx * 0.12 + 0.42)
       })
     }
   } catch {}
 }
 
-function downloadReceiptPng(prefs) {
+function loadImg(src) {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+async function downloadReceiptPng(prefs, paperUrl, theme, catSpriteSrc) {
   const canvas = document.createElement('canvas')
-  const w = 640
-  const ht = 920
+  const w = 720
+  const ht = 1040
   canvas.width = w
   canvas.height = ht
   const c = canvas.getContext('2d')
   if (!c) return
 
-  c.fillStyle = '#e7dfd1'
+  // Outer studio mat backdrop
+  c.fillStyle = theme.dark ? '#111622' : '#e6dfd3'
   c.fillRect(0, 0, w, ht)
-  c.fillStyle = '#faf6ed'
-  c.fillRect(50, 44, w - 100, ht - 88)
-  c.fillStyle = '#e7dfd1'
-  for (let x = 50; x < w - 50; x += 24) {
-    c.beginPath()
-    c.moveTo(x, ht - 44)
-    c.lineTo(x + 12, ht - 60)
-    c.lineTo(x + 24, ht - 44)
-    c.closePath()
-    c.fill()
+
+  // Paper clip path with serrated bottom teeth
+  const px = 54
+  const py = 44
+  const pw = w - 108
+  const ph = ht - 88
+  c.save()
+  c.beginPath()
+  c.moveTo(px, py)
+  c.lineTo(px + pw, py)
+  c.lineTo(px + pw, py + ph - 16)
+  const step = 24
+  for (let x = px + pw; x > px; x -= step) {
+    const nx = Math.max(px, x - step)
+    const mx = (x + nx) / 2
+    c.lineTo(mx, py + ph)
+    c.lineTo(nx, py + ph - 16)
+  }
+  c.closePath()
+  c.clip()
+
+  // Draw artistic stationery paper background
+  const bgImg = await loadImg(paperUrl)
+  if (bgImg) {
+    const scale = Math.max(pw / bgImg.width, ph / bgImg.height)
+    const dw = bgImg.width * scale
+    const dh = bgImg.height * scale
+    c.drawImage(bgImg, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh)
+  } else {
+    c.fillStyle = theme.dark ? '#1c2438' : '#faf6ee'
+    c.fillRect(px, py, pw, ph)
   }
 
-  c.fillStyle = '#26201a'
+  // Gentle readability veil for custom uploads
+  if (prefs.paperTheme === 'custom') {
+    c.fillStyle = theme.dark ? 'rgba(18, 24, 38, 0.56)' : 'rgba(252, 249, 242, 0.62)'
+    c.fillRect(px, py, pw, ph)
+  }
+
+  // Draw cute cat mascot on top!
+  const catImg = await loadImg(catSpriteSrc)
+  if (catImg) {
+    c.drawImage(catImg, w / 2 - 74, py + 42, 148, 148)
+  }
+
   c.textAlign = 'center'
-  c.font = 'bold 28px monospace'
-  c.fillText('COZY WELLNESS RECEIPT', w / 2, 126)
-  c.font = '18px monospace'
-  c.fillStyle = '#746759'
-  c.fillText(`${todayKey()} · DSH COZY WATER CAT`, w / 2, 160)
+  c.fillStyle = theme.ink
+  c.font = '700 28px ui-monospace, Consolas, monospace'
+  c.fillText('COZY WELLNESS RECEIPT', w / 2, py + 224)
+
+  c.fillStyle = theme.muted
+  c.font = '500 17px ui-monospace, Consolas, monospace'
+  c.fillText(`${todayKey()} · DEEPSEEK HARNESS`, w / 2, py + 256)
+
+  // Personalized stamp badge
+  const stampText = getWellnessStamp(prefs)
+  c.save()
+  c.translate(w / 2, py + 294)
+  c.rotate(-0.03)
+  c.font = '700 15px "PingFang SC", "Microsoft YaHei", monospace'
+  const tw = c.measureText(stampText).width + 28
+  c.fillStyle = theme.stampBg
+  c.strokeStyle = theme.stampBorder
+  c.lineWidth = 2
+  c.beginPath()
+  c.roundRect(-tw / 2, -16, tw, 32, 6)
+  c.fill()
+  c.stroke()
+  c.fillStyle = theme.stampColor
+  c.fillText(stampText, 0, 6)
+  c.restore()
 
   const dash = (y) => {
-    c.strokeStyle = '#b9ac9b'
-    c.setLineDash([8, 6])
+    c.strokeStyle = theme.divider
+    c.lineWidth = 1.5
+    c.setLineDash([7, 6])
     c.beginPath()
-    c.moveTo(86, y)
-    c.lineTo(w - 86, y)
+    c.moveTo(px + 42, y)
+    c.lineTo(px + pw - 42, y)
     c.stroke()
     c.setLineDash([])
   }
-  dash(192)
+  dash(py + 334)
 
+  const skin = SKINS[prefs.skin] || SKINS.calico
   const rows = [
-    ['COMPANION', SKINS[prefs.skin].short + ' Cat'],
+    ['COMPANION', skin.name],
     ['HYDRATION', `${prefs.water} cups`],
     ['20-20-20 EYE CARE', `${prefs.eye} breaks`],
     ['ERGONOMIC STRETCH', `${prefs.stretch} times`],
     ['AI RUNS ACCOMPANIED', `${prefs.tasks} runs`],
   ]
-  let y = 252
-  c.font = '21px monospace'
+  let y = py + 390
+  c.font = '500 20px ui-monospace, "PingFang SC", monospace'
   rows.forEach(([k, v]) => {
-    c.fillStyle = '#3a3027'
+    c.fillStyle = theme.muted
     c.textAlign = 'left'
-    c.fillText(k, 86, y)
+    c.fillText(k, px + 42, y)
+    c.fillStyle = theme.ink
     c.textAlign = 'right'
-    c.fillText(v, w - 86, y)
-    y += 52
+    c.fillText(v, px + pw - 42, y)
+    y += 50
   })
 
-  dash(y + 10)
-  y += 66
+  dash(y + 4)
+  y += 58
   const score = Math.min(100, 65 + prefs.water * 6 + prefs.eye * 8 + prefs.stretch * 6)
-  c.font = 'bold 26px monospace'
-  c.fillStyle = '#26201a'
+  c.font = '700 24px ui-monospace, Consolas, monospace'
+  c.fillStyle = theme.ink
   c.textAlign = 'left'
-  c.fillText('BODY UPTIME SCORE', 86, y)
+  c.fillText('BODY UPTIME SCORE', px + 42, y)
   c.textAlign = 'right'
-  c.fillText(`${score} / 100`, w - 86, y)
-  dash(y + 34)
+  c.fillText(`${score} / 100`, px + pw - 42, y)
+  dash(y + 28)
 
-  let bx = 128
+  if (prefs.memo && prefs.memo.trim()) {
+    c.textAlign = 'center'
+    c.fillStyle = theme.ink
+    c.font = 'italic 18px "PingFang SC", "Microsoft YaHei", sans-serif'
+    c.fillText(`“${prefs.memo.trim().slice(0, 28)}”`, w / 2, y + 66)
+    y += 38
+  }
+
+  // Crisp barcode
+  let bx = px + 90
   const pat = [4, 3, 2, 5, 6, 3, 2, 4, 5, 2, 4, 6, 3, 2, 5, 3, 6, 2, 4, 3, 5, 4, 2, 6, 3, 4, 2, 5]
   pat.forEach((bw, idx) => {
     if (idx % 2 === 0) {
-      c.fillStyle = '#26201a'
-      c.fillRect(bx, y + 70, bw * 3, 72)
+      c.fillStyle = theme.barColor
+      c.fillRect(bx, y + 58, bw * 2.8, 60)
     }
-    bx += bw * 3.5
+    bx += bw * 3.3
   })
 
   c.textAlign = 'center'
-  c.font = '18px monospace'
-  c.fillStyle = '#746759'
-  c.fillText('*DSH-COZY-WATER-CAT*', w / 2, y + 174)
-  c.fillText('THANK YOU FOR STAYING HYDRATED', w / 2, y + 210)
-  c.fillText('WHILE DEEPSEEK WRITES THE CODE.', w / 2, y + 238)
+  c.font = '500 16px ui-monospace, Consolas, monospace'
+  c.fillStyle = theme.muted
+  c.fillText('*DSH-COZY-WATER-CAT*', w / 2, y + 148)
+  c.fillText('STAY HYDRATED WHILE AI WRITES THE CODE', w / 2, y + 178)
+
+  c.restore()
 
   const a = document.createElement('a')
-  a.download = `dsh-cozy-cat-receipt-${todayKey()}.png`
+  a.download = `cozy-cat-receipt-${prefs.paperTheme}-${todayKey()}.png`
   a.href = canvas.toDataURL('image/png')
   a.click()
 }
 
-/** Isolated hook reader so if DSH changes useSessionStatus in a future version, the pet still works. */
 function SessionStatusBridge(props) {
   const useSessionStatus = props.useSessionStatus
   const onRunningChange = props.onRunningChange
@@ -627,13 +1319,18 @@ class SafeBoundary extends React.Component {
 function CozyWaterCatOverlay(props) {
   const [prefs, setPrefs] = useState(loadPrefs)
   const [pose, setPose] = useState('offer_water')
-  const [bubbleOpen, setBubbleOpen] = useState(true)
+  // panelMode: 'none' | 'bubble' | 'eye_panel'
+  const [panelMode, setPanelMode] = useState('bubble')
   const [eyeSecLeft, setEyeSecLeft] = useState(20)
   const [agentRunning, setAgentRunning] = useState(false)
   const [receiptOpen, setReceiptOpen] = useState(false)
+  const [printSeq, setPrintSeq] = useState(0)
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [autoTick, setAutoTick] = useState(0)
 
   const prevRunningRef = useRef(false)
   const triggerTimerRef = useRef(null)
+  const fileInputRef = useRef(null)
   const prefsRef = useRef(prefs)
   prefsRef.current = prefs
 
@@ -645,7 +1342,14 @@ function CozyWaterCatOverlay(props) {
     })
   }, [])
 
-  // Eye-care 20-second countdown when in eye_care pose
+  // Periodic circadian check when Auto mode is active (every 5 minutes)
+  useEffect(() => {
+    if (!prefs.eyeAuto) return undefined
+    const id = window.setInterval(() => setAutoTick((n) => n + 1), 5 * 60 * 1000)
+    return () => window.clearInterval(id)
+  }, [prefs.eyeAuto])
+
+  // 20-20-20 Eye-care countdown
   useEffect(() => {
     if (pose !== 'eye_care') return undefined
     setEyeSecLeft(20)
@@ -662,7 +1366,7 @@ function CozyWaterCatOverlay(props) {
     return () => window.clearInterval(id)
   }, [pose])
 
-  // Sync live DeepSeek Harness Agent running state -> trigger water/eye-care ONLY during AI wait windows!
+  // Sync live DeepSeek Harness Agent running state
   const handleRunningChange = useCallback((isRunning) => {
     setAgentRunning(isRunning)
     const wasRunning = prevRunningRef.current
@@ -692,7 +1396,7 @@ function CozyWaterCatOverlay(props) {
 
         if (chosen) {
           setPose(chosen)
-          setBubbleOpen(true)
+          setPanelMode('bubble')
           playTone('drop', p.soundOn)
         }
       }, 1500)
@@ -712,7 +1416,7 @@ function CozyWaterCatOverlay(props) {
 
   const triggerPose = useCallback((nextPose, open = true) => {
     setPose(nextPose)
-    setBubbleOpen(open)
+    setPanelMode(open ? 'bubble' : 'none')
     if (nextPose === 'offer_water' || nextPose === 'happy') {
       playTone('drop', prefsRef.current.soundOn)
     }
@@ -733,20 +1437,34 @@ function CozyWaterCatOverlay(props) {
       setPose('happy')
       playTone('chime', prefsRef.current.soundOn)
     } else if (pose === 'sleepy') {
-      updatePrefs((p) => ({ ...p, nightFilter: true, lastEyeAt: now }))
+      updatePrefs((p) => ({ ...p, eyePreset: 'amber', eyeAuto: false, lastEyeAt: now }))
       setPose('idle')
-      setBubbleOpen(false)
+      setPanelMode('none')
       playTone('drop', prefsRef.current.soundOn)
     } else if (pose === 'happy') {
       setPose('idle')
-      setBubbleOpen(false)
+      setPanelMode('none')
     } else {
       setPose('happy')
       playTone('drop', prefsRef.current.soundOn)
     }
   }, [pose, updatePrefs])
 
-  // Pointer drag support so user can place the cat anywhere in DSH Desktop
+  // Upload custom AI-generated receipt background
+  const onFileSelected = (e) => {
+    const file = e.target.files && e.target.files[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        updatePrefs({ paperTheme: 'custom', customPaperUrl: reader.result })
+      }
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  // Dragging support
   const anchorRef = useRef(null)
   const dragRef = useRef({ active: false, moved: false, sx: 0, sy: 0, ox: 0, oy: 0 })
 
@@ -756,7 +1474,6 @@ function CozyWaterCatOverlay(props) {
     dragRef.current = { active: true, moved: false, sx: e.clientX, sy: e.clientY, ox: rect.left, oy: rect.top }
     e.currentTarget.setPointerCapture(e.pointerId)
   }
-
   const onPointerMove = (e) => {
     const d = dragRef.current
     if (!d.active || !anchorRef.current) return
@@ -773,7 +1490,6 @@ function CozyWaterCatOverlay(props) {
     anchorRef.current.style.left = `${left}px`
     anchorRef.current.style.top = `${top}px`
   }
-
   const onPointerUp = () => {
     const d = dragRef.current
     if (!d.active) return
@@ -782,9 +1498,19 @@ function CozyWaterCatOverlay(props) {
       const rect = anchorRef.current.getBoundingClientRect()
       updatePrefs({ pos: { left: Math.round(rect.left), top: Math.round(rect.top) } })
     } else {
-      setBubbleOpen((v) => !v)
+      setPanelMode((m) => (m === 'none' ? 'bubble' : 'none'))
     }
   }
+
+  // Resolve active scientific Kelvin color temperature (translucent warm glaze safe in Electron stacking contexts)
+  void autoTick
+  const activePresetId = prefs.eyeAuto ? getCircadianPresetId() : prefs.eyePreset
+  const activePreset = EYE_PRESETS[activePresetId] || EYE_PRESETS.off
+  const intensity = Math.max(0.25, Math.min(1, (prefs.eyeIntensity || 80) / 100))
+  const [tr, tg, tb] = activePreset.tintRgb
+  const tintAlpha = (activePreset.tintAlpha * intensity).toFixed(3)
+  const vigAlpha = (activePreset.vignetteAlpha * intensity).toFixed(3)
+  const eyeActive = activePreset.id !== 'off'
 
   const skin = SKINS[prefs.skin] || SKINS.calico
   const spriteSrc = (SPRITES[skin.id] && SPRITES[skin.id][pose]) || SPRITES.calico.idle
@@ -796,10 +1522,17 @@ function CozyWaterCatOverlay(props) {
   const eyeDeg = Math.round(((20 - eyeSecLeft) / 20) * 360)
   const score = Math.min(100, 65 + prefs.water * 6 + prefs.eye * 8 + prefs.stretch * 6)
 
+  // Resolve active receipt paper style
+  const isCustomPaper = prefs.paperTheme === 'custom' && Boolean(prefs.customPaperUrl)
+  const receiptTheme = isCustomPaper
+    ? (prefs.customPaperDark ? PAPER_THEMES.starlight : PAPER_THEMES.washi)
+    : (PAPER_THEMES[prefs.paperTheme] || PAPER_THEMES.washi)
+  const receiptPaperUrl = isCustomPaper ? prefs.customPaperUrl : (PAPERS[receiptTheme.id] || PAPERS.washi)
+  const stampText = getWellnessStamp(prefs)
+
   return h(
     'div',
     { className: 'cwc-root' },
-    // Live session status watcher (safe boundary)
     typeof props.useSessionStatus === 'function'
       ? h(SafeBoundary, null, h(SessionStatusBridge, {
           useSessionStatus: props.useSessionStatus,
@@ -807,8 +1540,24 @@ function CozyWaterCatOverlay(props) {
         }))
       : null,
 
-    // Optional warm paper night filter
-    prefs.nightFilter ? h('div', { className: 'cwc-night-tint' }) : null,
+    // Translucent warm-paper Kelvin optical veil (works reliably over Electron/WebView stacking contexts)
+    eyeActive
+      ? h('div', {
+          className: 'cwc-kelvin-layer',
+          style: {
+            backgroundColor: `rgba(${tr}, ${tg}, ${tb}, ${tintAlpha})`,
+          },
+        })
+      : null,
+    // Gentle paper-edge luminance cushion for evening/late-night warmth without obscuring text
+    eyeActive && activePreset.vignetteAlpha > 0
+      ? h('div', {
+          className: 'cwc-glare-veil',
+          style: {
+            background: `radial-gradient(ellipse at center, transparent 52%, rgba(118, 72, 26, ${vigAlpha}) 100%)`,
+          },
+        })
+      : null,
 
     // Floating cat anchor
     h(
@@ -816,25 +1565,37 @@ function CozyWaterCatOverlay(props) {
       {
         ref: anchorRef,
         style: anchorStyle,
-        className: `cwc-anchor cwc-pose-${pose}${bubbleOpen ? ' cwc-expanded' : ''}`,
+        className: `cwc-anchor cwc-pose-${pose}${panelMode !== 'none' ? ' cwc-expanded' : ''}`,
       },
-      // Bubble
-      bubbleOpen
+
+      // Mode 1: Reminder Story Bubble
+      panelMode === 'bubble'
         ? h(
             'div',
-            { className: 'cwc-bubble' },
+            { className: 'cwc-card' },
             h(
               'div',
-              { className: 'cwc-bhead' },
-              h('span', { className: `cwc-tag ${copy.tagClass}` }, `${copy.tag} · ${skin.short}`),
+              { className: 'cwc-head' },
+              h(
+                'span',
+                { className: `cwc-kicker ${copy.tone}` },
+                h(Icon, {
+                  name: pose === 'offer_water' || pose === 'happy' ? 'water'
+                    : pose === 'eye_care' ? 'eye'
+                    : pose === 'stretch' ? 'stretch'
+                    : pose === 'sleepy' ? 'lamp' : 'cat',
+                  size: 13,
+                }),
+                `${copy.tag} · ${skin.short}`
+              ),
               h('button', {
-                className: 'cwc-close',
-                title: '收起气泡',
-                onClick: () => setBubbleOpen(false),
-              }, '—')
+                className: 'cwc-icon-x',
+                title: '收起卡片',
+                onClick: () => setPanelMode('none'),
+              }, h(Icon, { name: 'minus', size: 14 }))
             ),
             h('div', { className: 'cwc-text' }, copy.text),
-            h('div', { className: 'cwc-science' }, copy.science),
+            h('div', { className: 'cwc-note' }, copy.science),
             pose === 'eye_care'
               ? h(
                   'div',
@@ -843,7 +1604,7 @@ function CozyWaterCatOverlay(props) {
                     'div',
                     {
                       className: 'cwc-ring',
-                      style: { background: `conic-gradient(#4ca76a ${eyeDeg}deg, #e4ece6 0deg)` },
+                      style: { background: `conic-gradient(#428c59 ${eyeDeg}deg, #dce8df 0deg)` },
                     },
                     h('div', { className: 'cwc-ring-in' }, `${eyeSecLeft}s`)
                   ),
@@ -851,19 +1612,92 @@ function CozyWaterCatOverlay(props) {
                     'div',
                     { className: 'cwc-eye-cue' },
                     eyeSecLeft > 0
-                      ? '抬头看 6 米外远方，缓慢眨眼 5 次…'
-                      : '20 秒完成！睫状肌已放松 ✨'
+                      ? '望向 6 米外远方，放松眉心并缓慢眨眼…'
+                      : '20 秒完成，睫状肌已放松，点下方打卡'
                   )
                 )
               : null,
             h(
               'div',
               { className: 'cwc-cta-row' },
-              h('button', { className: 'cwc-cta-main', onClick: handlePrimaryCta }, copy.cta),
+              h('button', { className: 'cwc-btn-primary', onClick: handlePrimaryCta },
+                h(Icon, { name: 'check', size: 13 }),
+                copy.cta
+              ),
               h('button', {
-                className: 'cwc-cta-sub',
-                onClick: () => { setPose('idle'); setBubbleOpen(false) },
+                className: 'cwc-btn-ghost',
+                onClick: () => { setPose('idle'); setPanelMode('none') },
               }, '先安静陪我')
+            )
+          )
+        : null,
+
+      // Mode 2: Scientific Circadian Warm-Paper Drawer
+      panelMode === 'eye_panel'
+        ? h(
+            'div',
+            { className: 'cwc-card' },
+            h(
+              'div',
+              { className: 'cwc-head' },
+              h(
+                'span',
+                { className: 'cwc-kicker sleep' },
+                h(Icon, { name: 'lamp', size: 13 }),
+                `科学暖纸护眼 · ${activePreset.kelvin}`
+              ),
+              h('button', {
+                className: 'cwc-icon-x',
+                title: '关闭护眼面板',
+                onClick: () => setPanelMode('none'),
+              }, h(Icon, { name: 'close', size: 13 }))
+            ),
+            h(
+              'div',
+              { className: 'cwc-kelvin-grid' },
+              Object.values(EYE_PRESETS).map((preset) =>
+                h(
+                  'button',
+                  {
+                    key: preset.id,
+                    className: `cwc-kbtn${activePreset.id === preset.id ? ' active' : ''}`,
+                    onClick: () => updatePrefs({ eyePreset: preset.id, eyeAuto: false }),
+                  },
+                  h('div', { className: 'cwc-kbtn-top' },
+                    h('span', null, preset.label),
+                    h('span', { style: { fontFamily: 'ui-monospace, monospace', fontSize: '10.5px', opacity: 0.78 } }, preset.kelvin)
+                  ),
+                  h('div', { className: 'cwc-kbtn-sub' }, `480nm 衰减 ${preset.blueCut}`)
+                )
+              )
+            ),
+            h(
+              'div',
+              { className: 'cwc-slider-row' },
+              h('span', null, '柔光强度'),
+              h('input', {
+                type: 'range',
+                min: 30,
+                max: 100,
+                value: prefs.eyeIntensity,
+                onChange: (e) => updatePrefs({ eyeIntensity: Number(e.target.value) }),
+              }),
+              h('span', { style: { fontFamily: 'ui-monospace, monospace', width: '32px', textAlign: 'right' } }, `${prefs.eyeIntensity}%`)
+            ),
+            h(
+              'div',
+              { className: 'cwc-auto-row' },
+              h('span', null, '按当地时间自动切换色温'),
+              h('button', {
+                className: `cwc-switch${prefs.eyeAuto ? ' on' : ''}`,
+                'aria-label': '自动节律色温',
+                onClick: () => updatePrefs((p) => ({ ...p, eyeAuto: !p.eyeAuto })),
+              })
+            ),
+            h(
+              'div',
+              { className: 'cwc-note' },
+              `${activePreset.desc}（据 AAO 共识：降色温主要保护夜间节律与减轻眩光；缓解视疲劳仍需配合 20-20-20 远眺、主动眨眼与环境照明。）`
             )
           )
         : null,
@@ -873,12 +1707,14 @@ function CozyWaterCatOverlay(props) {
         'div',
         {
           className: 'cwc-stage',
-          title: '点击展开/收起气泡 · 按住拖动位置',
+          title: '单击展开/收起 · 按住拖动位置',
           onPointerDown,
           onPointerMove,
           onPointerUp,
         },
-        agentRunning ? h('div', { className: 'cwc-status-dot' }, 'AI 运转中') : null,
+        agentRunning
+          ? h('div', { className: 'cwc-live-pill' }, h('span', { className: 'cwc-live-dot' }), 'AI 运转中')
+          : null,
         h('img', {
           className: 'cwc-cat-img',
           src: spriteSrc,
@@ -887,59 +1723,70 @@ function CozyWaterCatOverlay(props) {
         })
       ),
 
-      // Mini dock
+      // Bespoke Stationery Line-Icon Mini Dock
       h(
         'div',
         { className: 'cwc-dock' },
         h('button', {
           className: 'cwc-dbtn',
-          title: `切换萌猫皮肤（当前：${skin.name}）`,
+          title: `切换萌猫（当前：${skin.name}）`,
           onClick: () => {
             const nextSkin = prefs.skin === 'calico' ? 'cream' : 'calico'
             updatePrefs({ skin: nextSkin })
             playTone('drop', prefs.soundOn)
           },
-        }, prefs.skin === 'calico' ? '🐱' : '☁️'),
+        }, h(Icon, { name: 'cat', size: 15 })),
+        h('span', { className: 'cwc-dsep' }),
         h('button', {
-          className: `cwc-dbtn${pose === 'offer_water' ? ' active' : ''}`,
+          className: `cwc-dbtn${pose === 'offer_water' && panelMode === 'bubble' ? ' active' : ''}`,
           title: '端水提醒',
           onClick: () => triggerPose('offer_water'),
-        }, '💧'),
+        }, h(Icon, { name: 'water', size: 15 })),
         h('button', {
-          className: `cwc-dbtn${pose === 'eye_care' ? ' active' : ''}`,
+          className: `cwc-dbtn${pose === 'eye_care' && panelMode === 'bubble' ? ' active' : ''}`,
           title: '20-20-20 望远镜护眼',
           onClick: () => triggerPose('eye_care'),
-        }, '🔭'),
+        }, h(Icon, { name: 'eye', size: 15 })),
         h('button', {
-          className: `cwc-dbtn${pose === 'stretch' ? ' active' : ''}`,
-          title: '伸懒腰活动肩颈',
+          className: `cwc-dbtn${pose === 'stretch' && panelMode === 'bubble' ? ' active' : ''}`,
+          title: '伸懒腰舒展肩颈',
           onClick: () => triggerPose('stretch'),
-        }, '🙆'),
+        }, h(Icon, { name: 'stretch', size: 15 })),
+        h('span', { className: 'cwc-dsep' }),
         h('button', {
-          className: `cwc-dbtn${prefs.nightFilter ? ' active' : ''}`,
-          title: '暖纸低蓝光护眼滤镜',
-          onClick: () => {
-            const next = !prefs.nightFilter
-            updatePrefs({ nightFilter: next })
-            if (next) triggerPose('sleepy', true)
-          },
-        }, '🌙'),
+          className: `cwc-dbtn${eyeActive || panelMode === 'eye_panel' ? ' active' : ''}`,
+          title: `科学暖纸护眼（${activePreset.kelvin}）`,
+          onClick: () => setPanelMode((m) => (m === 'eye_panel' ? 'none' : 'eye_panel')),
+        }, h(Icon, { name: 'lamp', size: 15 })),
         h('button', {
           className: `cwc-dbtn${prefs.triggerOnNextRun ? ' active' : ''}`,
           title: prefs.triggerOnNextRun
-            ? '已就绪：下次 AI 开始思考时立刻端水/护眼'
-            : '点亮后，下次 AI 开始思考立刻触发健康提醒',
+            ? 'AI 同步已武装：下次模型开始思考 1.5 秒后自动提醒'
+            : '点亮后，下次 AI 开始思考时立刻自动触发健康提醒',
           onClick: () => updatePrefs((p) => ({ ...p, triggerOnNextRun: !p.triggerOnNextRun })),
-        }, '⚡'),
+        }, h(Icon, { name: 'pulse', size: 15 })),
         h('button', {
-          className: 'cwc-dbtn',
-          title: '打印今日萌物健康小票',
-          onClick: () => { setReceiptOpen(true); playTone('drop', prefs.soundOn) },
-        }, '🧾')
+          className: `cwc-dbtn${receiptOpen ? ' active' : ''}`,
+          title: '个性化健康小票工坊',
+          onClick: () => {
+            setPrintSeq((n) => n + 1)
+            setReceiptOpen(true)
+            playTone('print', prefs.soundOn)
+          },
+        }, h(Icon, { name: 'receipt', size: 15 }))
       )
     ),
 
-    // Thermal health receipt modal
+    // Hidden local file picker for custom AI-generated receipt paper
+    h('input', {
+      ref: fileInputRef,
+      type: 'file',
+      accept: 'image/png,image/jpeg,image/webp',
+      style: { display: 'none' },
+      onChange: onFileSelected,
+    }),
+
+    // Personalized Receipt Studio Modal
     receiptOpen
       ? h(
           'div',
@@ -949,54 +1796,224 @@ function CozyWaterCatOverlay(props) {
           },
           h(
             'div',
-            { className: 'cwc-printer-wrap' },
-            h('div', { className: 'cwc-printer-slot' }),
+            { className: 'cwc-studio' },
+            // Left: Live Thermal Printer Preview
             h(
               'div',
-              { className: 'cwc-rcpt-clip' },
+              { className: 'cwc-printer-col' },
+              h('div', { key: `slot-${printSeq}`, className: 'cwc-printer-slot' }),
               h(
                 'div',
-                { className: 'cwc-rcpt-paper' },
+                { className: 'cwc-rcpt-clip' },
                 h(
                   'div',
-                  { className: 'cwc-rcpt-head' },
-                  h('img', { src: SPRITES[skin.id].offer_water, alt: skin.short }),
-                  h('div', { style: { fontSize: '13.5px', fontWeight: 700, letterSpacing: '0.8px' } }, 'COZY WELLNESS RECEIPT'),
-                  h('div', { style: { fontSize: '10.5px', color: '#746759', marginTop: '2px' } }, `${todayKey()} · DSH COZY BUDDY`)
-                ),
-                h('div', { className: 'cwc-rcpt-line' }, h('span', null, 'COMPANION'), h('span', null, skin.name)),
-                h('div', { className: 'cwc-rcpt-line' }, h('span', null, 'HYDRATION'), h('span', null, `${prefs.water} cups`)),
-                h('div', { className: 'cwc-rcpt-line' }, h('span', null, '20-20-20 EYE CARE'), h('span', null, `${prefs.eye} breaks`)),
-                h('div', { className: 'cwc-rcpt-line' }, h('span', null, 'ERGONOMIC STRETCH'), h('span', null, `${prefs.stretch} times`)),
-                h('div', { className: 'cwc-rcpt-line' }, h('span', null, 'AI RUNS ACCOMPANIED'), h('span', null, `${prefs.tasks} runs`)),
-                h('div', { className: 'cwc-rcpt-div' }),
-                h('div', { className: 'cwc-rcpt-total' }, h('span', null, 'BODY UPTIME SCORE'), h('span', null, `${score} / 100`)),
-                h('div', { className: 'cwc-rcpt-div' }),
-                h('div', { className: 'cwc-barcode' }),
-                h(
-                  'div',
-                  { style: { textAlign: 'center', fontSize: '10.5px', color: '#746759', lineHeight: 1.5 } },
-                  '*DSH-COZY-WATER-CAT*',
-                  h('br'),
-                  'THANK YOU FOR STAYING HYDRATED',
-                  h('br'),
-                  'WHILE DEEPSEEK WRITES THE CODE.'
+                  {
+                    key: `paper-${printSeq}-${prefs.paperTheme}-${prefs.customPaperDark ? 'd' : 'l'}`,
+                    className: 'cwc-rcpt-paper',
+                    style: {
+                      backgroundImage: `url("${receiptPaperUrl}")`,
+                      color: receiptTheme.ink,
+                    },
+                  },
+                  isCustomPaper
+                    ? h('div', {
+                        className: 'cwc-rcpt-veil',
+                        style: {
+                          background: receiptTheme.dark
+                            ? 'rgba(18, 24, 38, 0.54)'
+                            : 'rgba(252, 249, 242, 0.6)',
+                        },
+                      })
+                    : null,
+                  h(
+                    'div',
+                    { className: 'cwc-rcpt-body' },
+                    h(
+                      'div',
+                      { className: 'cwc-rcpt-head cwc-ink-row', style: { animationDelay: '0.28s' } },
+                      h('img', { src: SPRITES[skin.id].offer_water, alt: skin.short }),
+                      h('div', { style: { fontSize: '13.5px', fontWeight: 700, letterSpacing: '1px' } }, 'COZY WELLNESS RECEIPT'),
+                      h('div', { style: { fontSize: '10.5px', color: receiptTheme.muted, marginTop: '2px' } }, `${todayKey()} · DEEPSEEK HARNESS`),
+                      h(
+                        'div',
+                        {
+                          className: 'cwc-stamp',
+                          style: {
+                            background: receiptTheme.stampBg,
+                            color: receiptTheme.stampColor,
+                            borderColor: receiptTheme.stampBorder,
+                          },
+                        },
+                        stampText
+                      )
+                    ),
+                    h('div', { className: 'cwc-rcpt-div cwc-ink-row', style: { borderColor: receiptTheme.divider, animationDelay: '0.52s' } }),
+                    h('div', { className: 'cwc-rcpt-line cwc-ink-row', style: { animationDelay: '0.62s' } }, h('span', { style: { color: receiptTheme.muted } }, 'COMPANION'), h('span', null, skin.name)),
+                    h('div', { className: 'cwc-rcpt-line cwc-ink-row', style: { animationDelay: '0.74s' } }, h('span', { style: { color: receiptTheme.muted } }, 'HYDRATION'), h('span', null, `${prefs.water} cups`)),
+                    h('div', { className: 'cwc-rcpt-line cwc-ink-row', style: { animationDelay: '0.86s' } }, h('span', { style: { color: receiptTheme.muted } }, '20-20-20 EYE CARE'), h('span', null, `${prefs.eye} breaks`)),
+                    h('div', { className: 'cwc-rcpt-line cwc-ink-row', style: { animationDelay: '0.98s' } }, h('span', { style: { color: receiptTheme.muted } }, 'ERGONOMIC STRETCH'), h('span', null, `${prefs.stretch} times`)),
+                    h('div', { className: 'cwc-rcpt-line cwc-ink-row', style: { animationDelay: '1.10s' } }, h('span', { style: { color: receiptTheme.muted } }, 'AI RUNS ACCOMPANIED'), h('span', null, `${prefs.tasks} runs`)),
+                    h('div', { className: 'cwc-rcpt-div cwc-ink-row', style: { borderColor: receiptTheme.divider, animationDelay: '1.22s' } }),
+                    h('div', { className: 'cwc-rcpt-total cwc-ink-row', style: { animationDelay: '1.30s' } }, h('span', null, 'BODY UPTIME SCORE'), h('span', null, `${score} / 100`)),
+                    h('div', { className: 'cwc-rcpt-div cwc-ink-row', style: { borderColor: receiptTheme.divider, animationDelay: '1.38s' } }),
+                    prefs.memo && prefs.memo.trim()
+                      ? h('div', { className: 'cwc-rcpt-memo cwc-ink-row', style: { animationDelay: '1.46s' } }, `“${prefs.memo.trim()}”`)
+                      : null,
+                    h('div', {
+                      className: 'cwc-barcode cwc-ink-row',
+                      style: {
+                        animationDelay: '1.52s',
+                        background: `repeating-linear-gradient(90deg, ${receiptTheme.barColor} 0 2px, transparent 2px 4px, ${receiptTheme.barColor} 4px 5px, transparent 5px 8px, ${receiptTheme.barColor} 8px 11px, transparent 11px 13px, ${receiptTheme.barColor} 13px 14px, transparent 14px 17px)`,
+                      },
+                    }),
+                    h(
+                      'div',
+                      { className: 'cwc-ink-row', style: { textAlign: 'center', fontSize: '10px', color: receiptTheme.muted, lineHeight: 1.55, animationDelay: '1.60s' } },
+                      '*DSH-COZY-WATER-CAT*',
+                      h('br'),
+                      'STAY HYDRATED WHILE AI WRITES THE CODE'
+                    )
+                  )
                 )
               )
             ),
+
+            // Right: Stationery Paper & Personalization Controls
             h(
               'div',
-              { style: { display: 'flex', gap: '8px' } },
-              h('button', {
-                className: 'cwc-cta-main',
-                style: { padding: '9px 16px' },
-                onClick: () => downloadReceiptPng(prefs),
-              }, '⬇️ 保存高清小票 PNG'),
-              h('button', {
-                className: 'cwc-cta-sub',
-                style: { background: '#fffbf4', color: '#36271d', padding: '9px 14px' },
-                onClick: () => setReceiptOpen(false),
-              }, '关闭')
+              { className: 'cwc-side-panel' },
+              h(
+                'div',
+                { className: 'cwc-head', style: { marginBottom: 0 } },
+                h('span', { style: { fontSize: '13.5px', fontWeight: 700 } }, '小票纸纹工坊'),
+                h('button', {
+                  className: 'cwc-icon-x',
+                  title: '关闭',
+                  onClick: () => setReceiptOpen(false),
+                }, h(Icon, { name: 'close', size: 14 }))
+              ),
+
+              h(
+                'div',
+                null,
+                h('div', { className: 'cwc-panel-sec-title' }, '选择手工艺术纸底'),
+                h(
+                  'div',
+                  { className: 'cwc-swatch-grid' },
+                  Object.values(PAPER_THEMES).map((t) =>
+                    h(
+                      'button',
+                      {
+                        key: t.id,
+                        className: `cwc-swatch${prefs.paperTheme === t.id ? ' active' : ''}`,
+                        onClick: () => {
+                          updatePrefs({ paperTheme: t.id })
+                          setPrintSeq((n) => n + 1)
+                          playTone('print', prefs.soundOn)
+                        },
+                      },
+                      h('span', {
+                        className: 'cwc-swatch-dot',
+                        style: {
+                          backgroundColor: t.swatch,
+                          backgroundImage: `url("${PAPERS[t.id]}")`,
+                          borderColor: t.swatchBorder,
+                        },
+                      }),
+                      t.label
+                    )
+                  )
+                )
+              ),
+
+              h(
+                'div',
+                null,
+                h('div', { className: 'cwc-panel-sec-title' }, 'AI 生图自定义底纸'),
+                h(
+                  'div',
+                  { style: { display: 'flex', gap: '6px' } },
+                  h(
+                    'button',
+                    {
+                      className: 'cwc-btn-ghost',
+                      style: { flex: 1 },
+                      onClick: () => fileInputRef.current && fileInputRef.current.click(),
+                    },
+                    h(Icon, { name: 'upload', size: 13 }),
+                    '上传生图底纸'
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'cwc-btn-ghost',
+                      title: '复制纸纹生图提示词，丢给 AI 即可生成限定款底纸',
+                      onClick: () => {
+                        try {
+                          navigator.clipboard.writeText(CUSTOM_PAPER_PROMPT)
+                          setCopiedPrompt(true)
+                          window.setTimeout(() => setCopiedPrompt(false), 1800)
+                        } catch {}
+                      },
+                    },
+                    h(Icon, { name: copiedPrompt ? 'check' : 'copy', size: 13 }),
+                    copiedPrompt ? '已复制' : 'Prompt'
+                  )
+                ),
+                isCustomPaper
+                  ? h(
+                      'div',
+                      { className: 'cwc-auto-row', style: { marginTop: '7px', paddingTop: '6px' } },
+                      h('span', null, '深色底纸（浅金字）'),
+                      h('button', {
+                        className: `cwc-switch${prefs.customPaperDark ? ' on' : ''}`,
+                        onClick: () => updatePrefs((p) => ({ ...p, customPaperDark: !p.customPaperDark })),
+                      })
+                    )
+                  : null
+              ),
+
+              h(
+                'div',
+                null,
+                h('div', { className: 'cwc-panel-sec-title' }, '今日一句手账小记（可选）'),
+                h('input', {
+                  className: 'cwc-memo-input',
+                  type: 'text',
+                  maxLength: 28,
+                  placeholder: '例如：修完 Bug 奖励自己一杯热茶',
+                  value: prefs.memo || '',
+                  onChange: (e) => updatePrefs({ memo: e.target.value }),
+                })
+              ),
+
+              h(
+                'div',
+                { style: { display: 'flex', gap: '7px', marginTop: '2px' } },
+                h(
+                  'button',
+                  {
+                    className: 'cwc-btn-primary',
+                    style: { padding: '9px 12px' },
+                    onClick: () => downloadReceiptPng(prefs, receiptPaperUrl, receiptTheme, SPRITES[skin.id].offer_water),
+                  },
+                  h(Icon, { name: 'download', size: 14 }),
+                  '导出高清 PNG'
+                ),
+                h(
+                  'button',
+                  {
+                    className: 'cwc-btn-ghost',
+                    title: '重播四幕式显影出纸动画',
+                    onClick: () => {
+                      setPrintSeq((n) => n + 1)
+                      playTone('print', prefs.soundOn)
+                    },
+                  },
+                  h(Icon, { name: 'replay', size: 14 }),
+                  '重播'
+                )
+              )
             )
           )
         )
