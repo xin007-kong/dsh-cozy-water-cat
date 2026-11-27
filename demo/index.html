@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cozy Water Cat · DeepSeek Harness 端水健康萌猫插件原型</title>
+<style>
+  :root {
+    --bg: #141210;
+    --panel: #1c1816;
+    --panel-2: #241f1c;
+    --border: #332c27;
+    --text: #f0e8de;
+    --muted: #9b8f84;
+    --accent: #e08b5c;
+    --accent-soft: rgba(224, 139, 92, 0.14);
+    --water: #60b8e6;
+    --water-soft: rgba(96, 184, 230, 0.14);
+    --mint: #7ec384;
+    --cream-paper: #f6f1e7;
+    --cream-ink: #3b2d23;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.35s ease, color 0.35s ease;
+  }
+
+  /* Standalone widget recording mode (light warm cream desk) */
+  body.widget-mode {
+    background: radial-gradient(circle at 30% 25%, #fffaf2 0%, #f3eadc 60%, #eadfcd 100%);
+    color: var(--cream-ink);
+  }
+
+  /* Night eye-care warm paper overlay */
+  .night-tint {
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 188, 102, 0.14);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    z-index: 9000;
+  }
+  body.night-filter .night-tint { opacity: 1; }
+  body:not(.widget-mode).night-filter .night-tint {
+    background: rgba(255, 168, 76, 0.11);
+    mix-blend-mode: screen;
+  }
+
+  /* Top control bar */
+  .topbar {
+    height: 54px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(28, 24, 22, 0.92);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: relative;
+    z-index: 40;
+  }
+  body.widget-mode .topbar {
+    background: rgba(255, 250, 242, 0.85);
+    border-bottom-color: rgba(120, 92, 68, 0.14);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.2px;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(224, 139, 92, 0.6);
+  }
+  .brand-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid rgba(224, 139, 92, 0.28);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill-group {
+    display: inline-flex;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  body.widget-mode .pill-group {
+    background: rgba(255, 255, 255, 0.72);
+    border-color: rgba(120, 92, 68, 0.18);
+  }
+
+  .pill-btn, .top-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pill-btn.active {
+    background: var(--accent);
+    color: #1c1410;
+  }
+  .top-btn {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  body.widget-mode .top-btn {
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--cream-ink);
+    border-color: rgba(120, 92, 68, 0.2);
+  }
+  .top-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .top-btn.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(224, 139, 92, 0.45);
+  }
+
+  /* Main DSH workspace layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 248px 1fr;
+    height: calc(100vh - 54px);
+    transition: opacity 0.3s ease;
+  }
+  body.widget-mode .workspace {
+    display: none;
+  }
+
+  .sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .side-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+  .session-item {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--panel-2);
+    border: 1px solid rgba(224, 139, 92, 0.32);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .session-item .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: var(--font-mono);
+  }
+  .wellness-card {
+    margin-top: auto;
+    padding: 14px;
+    border-radius: 12px;
+    background: linear-gradient(155deg, rgba(224, 139, 92, 0.11), rgba(96, 184, 230, 0.08));
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .metric-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    text-align: center;
+  }
+  .metric-box {
+    background: rgba(20, 18, 16, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 4px;
+  }
+  .metric-box .num {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .metric-box .lbl {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Chat stage */
+  .chat-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  .chat-stream {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 36px 220px;
+    max-width: 880px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .msg {
+    padding: 14px 16px;
+    border-radius: 12px;
+    line-height: 1.65;
+    font-size: 14px;
+    border: 1px solid var(--border);
+  }
+  .msg.user {
+    background: #231e1b;
+    align-self: flex-end;
+    max-width: 82%;
+    border-color: rgba(224, 139, 92, 0.35);
+  }
+  .msg.agent {
+    background: var(--panel);
+    max-width: 92%;
+  }
+  .msg-head {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tool-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    background: rgba(96, 184, 230, 0.1);
+    border: 1px solid rgba(96, 184, 230, 0.25);
+    color: #9ad4f5;
+    margin-top: 6px;
+    margin-right: 6px;
+  }
+  .tool-chip.done {
+    background: rgba(126, 195, 132, 0.1);
+    border-color: rgba(126, 195, 132, 0.28);
+    color: var(--mint);
+  }
+  .spinner {
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(224, 139, 92, 0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Composer bar */
+  .composer-wrap {
+    position: absolute;
+    left: 36px;
+    right: 340px;
+    bottom: 22px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .composer-hint {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .run-btn {
+    background: linear-gradient(135deg, #e79667, #d67448);
+    color: #1c130e;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(224, 139, 92, 0.32);
+    transition: transform 0.15s ease, opacity 0.2s ease;
+  }
+  .run-btn:hover { transform: translateY(-1px); }
+  .run-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  /* Standalone widget showcase center text */
+  .widget-stage-info {
+    display: none;
+    position: fixed;
+    left: 42px;
+    top: 86px;
+    max-width: 440px;
+    z-index: 10;
+  }
+  body.widget-mode .widget-stage-info { display: block; }
+  .widget-stage-info h1 {
+    font-size: 28px;
+    line-height: 1.25;
+    color: #36271d;
+    margin-bottom: 10px;
+  }
+  .widget-stage-info p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #6f5b4c;
+    margin-bottom: 18px;
+  }
+  .widget-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .widget-chip {
+    border: 1px solid rgba(110, 82, 58, 0.2);
+    background: rgba(255, 255, 255, 0.86);
+    color: #3d2c21;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(80, 56, 36, 0.06);
+    transition: all 0.2s ease;
+  }
+  .widget-chip:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  /* =========================================================
+     FLOATING COZY WATER-CAT BUDDY (THE HERO)
+     ========================================================= */
+  .buddy-anchor {
+    position: fixed;
+    right: 34px;
+    bottom: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+    touch-action: none;
+  }
+  body.widget-mode .buddy-anchor {
+    right: 12vw;
+    bottom: 14vh;
+  }
+
+  /* Speech & interactive reminder bubble */
+  .buddy-bubble {
+    width: 286px;
+    background: #fffbf4;
+    color: #382a20;
+    border: 2px solid #5c4333;
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    box-shadow: 0 14px 36px rgba(15, 10, 6, 0.34);
+    position: relative;
+    transform-origin: bottom center;
+    animation: popIn 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+  .buddy-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 14px;
+    height: 14px;
+    background: #fffbf4;
+    border-right: 2px solid #5c4333;
+    border-bottom: 2px solid #5c4333;
+  }
+  @keyframes popIn {
+    0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .bubble-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f4e4d3;
+    color: #9e5328;
+    margin-bottom: 6px;
+  }
+  .bubble-tag.water { background: #dff2fc; color: #196e9b; }
+  .bubble-tag.eye { background: #e3f5e6; color: #266c36; }
+  .bubble-tag.sleep { background: #f3e8ff; color: #6738a3; }
+
+  .bubble-text {
+    font-size: 13.5px;
+    line-height: 1.55;
+    font-weight: 600;
+    color: #36271d;
+  }
+  .bubble-science {
+    margin-top: 6px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #7c6758;
+    background: #f6efe4;
+    padding: 6px 9px;
+    border-radius: 8px;
+  }
+
+  /* 20-20-20 Eye-care progress bar inside bubble */
+  .eye-timer-wrap {
+    margin-top: 8px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+  }
+  .eye-timer-wrap.show { display: flex; }
+  .eye-ring {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: conic-gradient(#4ca76a var(--deg, 0deg), #e4ece6 0deg);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .eye-ring-inner {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: #fffbf4;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #266c36;
+  }
+  .eye-cue {
+    font-size: 12px;
+    color: #2f5e39;
+    line-height: 1.4;
+  }
+
+  .bubble-cta-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .cta-primary {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    background: #523b2c;
+    color: #fff9f0;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .cta-primary:hover { background: #3e2b1f; transform: translateY(-1px); }
+  .cta-ghost {
+    border: 1px solid #d9cbbd;
+    background: transparent;
+    color: #7c6758;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cta-ghost:hover { background: #f2e8dc; }
+
+  /* Cat sprite stage with gentle living motion */
+  .cat-stage {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    display: grid;
+    place-items: center;
+    cursor: grab;
+  }
+  .cat-stage:active { cursor: grabbing; }
+  body.widget-mode .cat-stage {
+    width: 256px;
+    height: 256px;
+  }
+
+  .cat-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.28));
+    transform-origin: bottom center;
+    will-change: transform;
+  }
+  body.widget-mode .cat-img {
+    filter: drop-shadow(0 14px 20px rgba(72, 50, 32, 0.18));
+  }
+
+  /* Pose-specific micro-animations */
+  .pose-idle .cat-img { animation: breathe 3.4s ease-in-out infinite; }
+  .pose-offer_water .cat-img { animation: offerNudge 2.1s ease-in-out infinite; }
+  .pose-eye_care .cat-img { animation: peerFar 3.2s ease-in-out infinite; }
+  .pose-stretch .cat-img { animation: cozyStretch 2.4s ease-in-out infinite; }
+  .pose-happy .cat-img { animation: happyHop 0.72s cubic-bezier(0.28, 0.84, 0.42, 1) infinite; }
+  .pose-sleepy .cat-img { animation: sleepySway 3.8s ease-in-out infinite; }
+
+  @keyframes breathe {
+    0%, 100% { transform: scaleY(1) translateY(0); }
+    50% { transform: scaleY(1.024) scaleX(0.988) translateY(-2px); }
+  }
+  @keyframes offerNudge {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    45% { transform: translateY(-5px) rotate(-2deg) scale(1.02); }
+    75% { transform: translateY(-2px) rotate(1.5deg); }
+  }
+  @keyframes peerFar {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    50% { transform: rotate(2.5deg) translateY(-3px); }
+  }
+  @keyframes cozyStretch {
+    0%, 100% { transform: scaleY(1) rotate(0deg); }
+    45% { transform: scaleY(1.055) scaleX(0.96) rotate(-2.2deg) translateY(-4px); }
+    80% { transform: scaleY(1.02) rotate(2deg); }
+  }
+  @keyframes happyHop {
+    0%, 100% { transform: translateY(0) scale(1); }
+    40% { transform: translateY(-14px) scale(1.04, 0.97); }
+    70% { transform: translateY(0) scale(1.03, 0.95); }
+  }
+  @keyframes sleepySway {
+    0%, 100% { transform: rotate(-1.5deg) translateY(0); }
+    50% { transform: rotate(1.8deg) translateY(2px); }
+  }
+
+  /* Subtle floating steam / droplet particles when offering water */
+  .steam-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .pose-offer_water .steam-layer,
+  .pose-happy .steam-layer { opacity: 1; }
+  .droplet {
+    position: absolute;
+    font-size: 14px;
+    animation: floatUp 2.2s ease-out infinite;
+    opacity: 0;
+  }
+  .droplet.d1 { left: 26%; bottom: 44%; animation-delay: 0s; }
+  .droplet.d2 { right: 20%; bottom: 48%; animation-delay: 0.75s; }
+  .droplet.d3 { left: 48%; top: 14%; animation-delay: 1.4s; }
+  @keyframes floatUp {
+    0% { opacity: 0; transform: translateY(8px) scale(0.75); }
+    30% { opacity: 0.9; }
+    100% { opacity: 0; transform: translateY(-28px) scale(1.1); }
+  }
+
+  /* Quick dock under cat */
+  .cat-dock {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: rgba(28, 24, 22, 0.88);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+  body.widget-mode .cat-dock {
+    background: rgba(255, 251, 244, 0.92);
+    border-color: rgba(92, 67, 51, 0.22);
+    box-shadow: 0 8px 24px rgba(80, 56, 36, 0.12);
+  }
+  .dock-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .dock-btn:hover { background: var(--accent-soft); color: var(--accent); }
+  .dock-btn.active { background: var(--accent); color: #1c1410; }
+
+  /* =========================================================
+     THERMAL WELLNESS RECEIPT MODAL
+     ========================================================= */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 10, 8, 0.72);
+    backdrop-filter: blur(6px);
+    display: none;
+    place-items: center;
+    z-index: 500;
+  }
+  .modal-mask.open { display: grid; }
+
+  .printer-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .printer-slot {
+    width: 348px;
+    height: 16px;
+    background: #2b2521;
+    border-radius: 999px;
+    border: 2px solid #473d36;
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7);
+    position: relative;
+    z-index: 2;
+  }
+  .receipt-clip {
+    width: 320px;
+    overflow: hidden;
+    margin-top: -8px;
+    padding-top: 8px;
+  }
+  .receipt-paper {
+    background: #faf6ed;
+    color: #26201a;
+    font-family: var(--font-mono);
+    padding: 22px 22px 26px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    position: relative;
+    transform: translateY(-100%);
+    animation: feedPaper 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    clip-path: polygon(
+      0 0, 100% 0, 100% calc(100% - 10px),
+      96% 100%, 92% calc(100% - 8px), 88% 100%, 84% calc(100% - 8px),
+      80% 100%, 76% calc(100% - 8px), 72% 100%, 68% calc(100% - 8px),
+      64% 100%, 60% calc(100% - 8px), 56% 100%, 52% calc(100% - 8px),
+      48% 100%, 44% calc(100% - 8px), 40% 100%, 36% calc(100% - 8px),
+      32% 100%, 28% calc(100% - 8px), 24% 100%, 20% calc(100% - 8px),
+      16% 100%, 12% calc(100% - 8px), 8% 100%, 4% calc(100% - 8px),
+      0 100%
+    );
+  }
+  @keyframes feedPaper {
+    0% { transform: translateY(-96%); }
+    100% { transform: translateY(0); }
+  }
+  .rcpt-head {
+    text-align: center;
+    border-bottom: 1px dashed #b9ac9b;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .rcpt-head img {
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+    margin-bottom: 4px;
+  }
+  .rcpt-title { font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+  .rcpt-sub { font-size: 10.5px; color: #746759; margin-top: 2px; }
+  .rcpt-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin: 7px 0;
+  }
+  .rcpt-divider { border-top: 1px dashed #b9ac9b; margin: 10px 0; }
+  .rcpt-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 700;
+    margin: 10px 0;
+  }
+  .rcpt-barcode {
+    height: 36px;
+    margin: 12px auto 6px;
+    width: 84%;
+    background: repeating-linear-gradient(
+      90deg,
+      #26201a 0 2px, transparent 2px 4px,
+      #26201a 4px 5px, transparent 5px 8px,
+      #26201a 8px 11px, transparent 11px 13px,
+      #26201a 13px 14px, transparent 14px 17px
+    );
+  }
+  .rcpt-foot {
+    text-align: center;
+    font-size: 10.5px;
+    color: #746759;
+    line-height: 1.5;
+  }
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+  }
+</style>
+</head>
+<body>
+  <div class="night-tint"></div>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>DeepSeek Harness</span>
+      <span class="brand-badge">dsh-cozy-water-cat v0.1</span>
+    </div>
+
+    <div class="controls">
+      <div class="pill-group" role="group" aria-label="萌物皮肤切换">
+        <button class="pill-btn active" id="skinCalicoBtn" onclick="setSkin('calico')">🐱 奶橘三花 Mimi</button>
+        <button class="pill-btn" id="skinCreamBtn" onclick="setSkin('cream')">☁️ 奶油团子 Mochi</button>
+      </div>
+
+      <button class="top-btn" id="modeBtn" onclick="toggleWidgetMode()">🪟 桌面挂件录屏模式</button>
+      <button class="top-btn" id="nightBtn" onclick="toggleNightFilter()">🌙 暖纸护眼滤镜</button>
+      <button class="top-btn on" id="soundBtn" onclick="toggleSound()">🔔 水滴提示音：开</button>
+      <button class="top-btn" onclick="openReceipt()">🧾 打印今日健康小票</button>
+    </div>
+  </header>
+
+  <!-- Standalone Widget Recording Mode Info -->
+  <section class="widget-stage-info">
+    <h1>趁 AI 还在跑代码，<br>先喝一口温水吧。</h1>
+    <p>
+      这是同一套 <strong>dsh-cozy-water-cat</strong> 的极简桌面挂件模式。右下角小猫可以自由拖动，支持两套温暖奶油绘本皮肤一键切换，点下面按钮直接预览每个健康动作（可直接录屏发小红书 / B站）。
+    </p>
+    <div class="widget-actions">
+      <button class="widget-chip" onclick="triggerPose('offer_water')">💧 端水递给你</button>
+      <button class="widget-chip" onclick="triggerPose('eye_care')">🔭 20 秒望远镜护眼</button>
+      <button class="widget-chip" onclick="triggerPose('stretch')">🙆 伸懒腰活动肩颈</button>
+      <button class="widget-chip" onclick="triggerPose('happy')">🎉 喝完开心干杯</button>
+      <button class="widget-chip" onclick="triggerPose('sleepy')">🌙 深夜抱枕劝睡</button>
+      <button class="widget-chip" onclick="openReceipt()">🧾 吐出今日健康小票</button>
+    </div>
+  </section>
+
+  <!-- Simulated DeepSeek Harness Workspace -->
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="side-title">Active Session</div>
+      <div class="session-item">
+        <div><strong>重构插件测试并跑通全量验证</strong></div>
+        <div class="sub">dsh web · profile: default</div>
+      </div>
+
+      <div class="side-title">Loaded Plugins</div>
+      <div class="session-item" style="border-color: var(--border); font-size: 12px; color: var(--muted);">
+        <div>• @deepseek-ai/dsh-tool-fs</div>
+        <div>• @deepseek-ai/dsh-tool-bash</div>
+        <div>• @deepseek-ai/dsh-tool-skill</div>
+        <div style="color: var(--accent); font-weight: 600; margin-top: 4px;">• dsh-cozy-water-cat (Active)</div>
+      </div>
+
+      <div class="wellness-card">
+        <div class="side-title" style="color: var(--accent);">Today's Wellness</div>
+        <div class="metric-row">
+          <div class="metric-box">
+            <div class="num" id="statWater">2</div>
+            <div class="lbl">喝水(杯)</div>
+          </div>
+          <div class="metric-box">
+            <div class="num" id="statEye">1</div>
+            <div class="lbl">护眼(次)</div>
+          </div>
+          <div class="metric-box">
+            <div class="num" id="statStretch">1</div>
+            <div class="lbl">伸懒腰</div>
+          </div>
+        </div>
+        <button class="top-btn" style="justify-content:center; width:100%;" onclick="openReceipt()">
+          🧾 吐一张今日健康小票
+        </button>
+      </div>
+    </aside>
+
+    <section class="chat-pane">
+      <div class="chat-stream" id="chatStream">
+        <div class="msg user">
+          <div class="msg-head">YOU · 22:30</div>
+          帮我检查一下整个仓库的 session-projection 单测，顺便修复一下缓存断点统计的问题。
+        </div>
+        <div class="msg agent">
+          <div class="msg-head">DEEPSEEK HARNESS · IDLE</div>
+          <div>已完成前两轮排查。点下方 <strong>「🚀 模拟发一条长任务 Prompt」</strong>，看右下角小猫如何<strong>只在 AI 思考/跑测试的空窗期</strong>自然端出温水或带你 20 秒护眼，绝不在你打字时弹窗打断心流。</div>
+          <div>
+            <span class="tool-chip done">✓ tool-fs · read(3 files)</span>
+            <span class="tool-chip done">✓ tool-bash · vitest (14 passed)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer-hint" id="agentStatusHint">
+          <span>🟢 Agent 空闲中 · 右下角小猫正在安静陪跑</span>
+        </div>
+        <button class="run-btn" id="simRunBtn" onclick="simulateAgentTask()">
+          🚀 模拟发一条长任务（趁 AI 忙时端水/护眼）
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Draggable Cozy Water-Cat Buddy -->
+  <div class="buddy-anchor pose-offer_water" id="buddyAnchor">
+    <div class="buddy-bubble" id="buddyBubble">
+      <div class="bubble-tag water" id="bubbleTag">💧 端水小提醒</div>
+      <div class="bubble-text" id="bubbleText">嗨！我是你的端水小猫。点左下角按钮让 AI 干活，或者先喝一口温水吧~</div>
+      <div class="bubble-science" id="bubbleScience">小贴士：连续盯屏 45 分钟不补水，专注力和眼表泪膜都会一起掉线哦。</div>
+
+      <div class="eye-timer-wrap" id="eyeTimerWrap">
+        <div class="eye-ring" id="eyeRing"><div class="eye-ring-inner" id="eyeSec">20s</div></div>
+        <div class="eye-cue" id="eyeCue">抬头看向 6 米外远方，跟着光圈缓慢眨眼 5 次…</div>
+      </div>
+
+      <div class="bubble-cta-row" id="bubbleCtas">
+        <button class="cta-primary" id="ctaPrimaryBtn" onclick="completeCurrentReminder()">喝完啦 💧</button>
+        <button class="cta-ghost" onclick="triggerPose('idle')">先安静陪我</button>
+      </div>
+    </div>
+
+    <div class="cat-stage" id="catStage" title="按住可拖动小猫位置，单击抚摸">
+      <div class="steam-layer">
+        <span class="droplet d1">💧</span>
+        <span class="droplet d2">✨</span>
+        <span class="droplet d3">☁️</span>
+      </div>
+      <img class="cat-img" id="catImg" src="../assets/sprites/calico/offer_water.png" alt="Cozy Water Cat" draggable="false" />
+    </div>
+
+    <div class="cat-dock" aria-label="动作切换栏">
+      <button class="dock-btn" data-pose="idle" onclick="triggerPose('idle')">陪跑</button>
+      <button class="dock-btn active" data-pose="offer_water" onclick="triggerPose('offer_water')">💧端水</button>
+      <button class="dock-btn" data-pose="eye_care" onclick="triggerPose('eye_care')">🔭护眼</button>
+      <button class="dock-btn" data-pose="stretch" onclick="triggerPose('stretch')">🙆伸懒腰</button>
+      <button class="dock-btn" data-pose="happy" onclick="triggerPose('happy')">🎉干杯</button>
+      <button class="dock-btn" data-pose="sleepy" onclick="triggerPose('sleepy')">🌙劝睡</button>
+    </div>
+  </div>
+
+  <!-- Thermal Health Receipt Modal -->
+  <div class="modal-mask" id="receiptModal" onclick="if(event.target===this) closeReceipt()">
+    <div class="printer-shell">
+      <div class="printer-slot"></div>
+      <div class="receipt-clip">
+        <div class="receipt-paper" id="receiptPaper">
+          <div class="rcpt-head">
+            <img id="rcptCatImg" src="../assets/sprites/calico/offer_water.png" alt="cat" />
+            <div class="rcpt-title">COZY WELLNESS RECEIPT</div>
+            <div class="rcpt-sub" id="rcptDate">2026-11-27 · DSH COZY BUDDY</div>
+          </div>
+          <div class="rcpt-line"><span>COMPANION</span><span id="rcptCatName">Mimi (Calico)</span></div>
+          <div class="rcpt-line"><span>HYDRATION</span><span id="rcptWater">2 cups</span></div>
+          <div class="rcpt-line"><span>20-20-20 EYE CARE</span><span id="rcptEye">1 break</span></div>
+          <div class="rcpt-line"><span>ERGONOMIC STRETCH</span><span id="rcptStretch">1 time</span></div>
+          <div class="rcpt-line"><span>AI TASKS ACCOMPANIED</span><span id="rcptTasks">3 runs</span></div>
+          <div class="rcpt-divider"></div>
+          <div class="rcpt-total"><span>BODY UPTIME SCORE</span><span id="rcptScore">92 / 100</span></div>
+          <div class="rcpt-divider"></div>
+          <div class="rcpt-barcode"></div>
+          <div class="rcpt-foot">
+            *DSH-COZY-CAT-2026*<br />
+            THANK YOU FOR TAKING CARE OF YOURSELF<br />
+            WHILE AI WRITES THE CODE.
+          </div>
+        </div>
+      </div>
+      <div class="modal-btns">
+        <button class="run-btn" onclick="downloadReceiptPng()">⬇️ 保存高清小票 PNG</button>
+        <button class="top-btn" onclick="closeReceipt()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const SKINS = {
+    calico: {
+      name: 'Mimi (奶橘三花)',
+      short: 'Mimi',
+      dir: '../assets/sprites/calico'
+    },
+    cream: {
+      name: 'Mochi (奶油团子)',
+      short: 'Mochi',
+      dir: '../assets/sprites/cream'
+    }
+  };
+
+  const POSE_COPY = {
+    idle: {
+      tag: '🐾 安静陪跑中',
+      tagClass: '',
+      text: '我在这儿安安静静陪你写代码，等你让 AI 跑长任务的时候，我再端水过来哦。',
+      science: '零打断原则：绝不在你专注打字时硬弹窗。点「模拟发一条长任务」试试！',
+      cta: '摸摸头 🐾',
+      showBubble: true
+    },
+    offer_water: {
+      tag: '💧 端水小提醒',
+      tagClass: 'water',
+      text: '趁 AI 还在跑代码，先喝一口温水吧！我双手捧好递给你啦~',
+      science: '微习惯提示：不用一口灌半瓶，趁工具执行的 15 秒喝 2~3 口就刚刚好。',
+      cta: '喝完啦 💧',
+      showBubble: true
+    },
+    eye_care: {
+      tag: '🔭 20-20-20 护眼时刻',
+      tagClass: 'eye',
+      text: '先别盯着流式输出看啦！跟我一起望向窗外远方 20 秒，AI 跑完我会轻轻叫你。',
+      science: '循证眼科小科普：专注盯屏时眨眼频率会从 20 次/分掉到 5 次/分，看 6 米外可让睫状肌真正松弛。',
+      cta: '护眼完成 ✨',
+      showBubble: true
+    },
+    stretch: {
+      tag: '🙆 久坐伸个大懒腰',
+      tagClass: '',
+      text: '你已经连续 Vibe Coding 很久啦！双臂举高跟本喵一起伸 10 秒大懒腰~',
+      science: '肩颈提醒：头前倾 30° 时颈椎承重接近 18 公斤，抬头慢转两圈立刻松一大截。',
+      cta: '伸完舒服多了 🙆',
+      showBubble: true
+    },
+    happy: {
+      tag: '🎉 太棒啦！干杯庆祝',
+      tagClass: 'water',
+      text: '耶！！为你照顾好自己干杯！身体和代码一样，长期在线才最酷~',
+      science: '已记录到今日健康账本，晚上可以吐一张萌物健康小票留念。',
+      cta: '继续写代码 🚀',
+      showBubble: true
+    },
+    sleepy: {
+      tag: '🌙 深夜护肝小警报',
+      tagClass: 'sleep',
+      text: '已经很晚啦，本喵抱好小枕头都要睡着了…要不先开个暖纸护眼模式，收个尾早点睡？',
+      science: '深夜强蓝光会延迟褪黑素分泌，我已经可以帮你一键给界面罩上暖纸柔光。',
+      cta: '开启暖纸护眼 🌙',
+      showBubble: true
+    }
+  };
+
+  let state = {
+    skin: 'calico',
+    pose: 'offer_water',
+    soundOn: true,
+    water: 2,
+    eye: 1,
+    stretch: 1,
+    tasks: 3,
+    simRunning: false,
+    simCycleIndex: 0
+  };
+
+  let eyeInterval = null;
+  let audioCtx = null;
+
+  function playTone(type) {
+    if (!state.soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'drop') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (type === 'chime') {
+        [659.25, 880].forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, now + idx * 0.12);
+          g.gain.setValueAtTime(0.001, now + idx * 0.12);
+          g.gain.linearRampToValueAtTime(0.12, now + idx * 0.12 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.45);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + idx * 0.12);
+          o.stop(now + idx * 0.12 + 0.48);
+        });
+      }
+    } catch (_) {}
+  }
+
+  function setSkin(skinId) {
+    state.skin = skinId;
+    document.getElementById('skinCalicoBtn').classList.toggle('active', skinId === 'calico');
+    document.getElementById('skinCreamBtn').classList.toggle('active', skinId === 'cream');
+    renderBuddy();
+    playTone('drop');
+  }
+
+  function triggerPose(poseId) {
+    clearInterval(eyeInterval);
+    state.pose = poseId;
+    renderBuddy();
+
+    if (poseId === 'eye_care') {
+      startEyeTimer(20);
+    }
+    if (poseId === 'offer_water' || poseId === 'happy') {
+      playTone('drop');
+    }
+  }
+
+  function renderBuddy() {
+    const anchor = document.getElementById('buddyAnchor');
+    anchor.className = 'buddy-anchor pose-' + state.pose;
+
+    const skinObj = SKINS[state.skin];
+    const img = document.getElementById('catImg');
+    img.src = `${skinObj.dir}/${state.pose}.png`;
+
+    const cfg = POSE_COPY[state.pose];
+    const bubble = document.getElementById('buddyBubble');
+    bubble.style.animation = 'none';
+    void bubble.offsetWidth;
+    bubble.style.animation = '';
+
+    const tagEl = document.getElementById('bubbleTag');
+    tagEl.className = 'bubble-tag ' + cfg.tagClass;
+    tagEl.textContent = `${cfg.tag} · ${skinObj.short}`;
+    document.getElementById('bubbleText').textContent = cfg.text;
+    document.getElementById('bubbleScience').textContent = cfg.science;
+    document.getElementById('ctaPrimaryBtn').textContent = cfg.cta;
+
+    const eyeWrap = document.getElementById('eyeTimerWrap');
+    eyeWrap.classList.toggle('show', state.pose === 'eye_care');
+
+    document.querySelectorAll('.dock-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.pose === state.pose);
+    });
+
+    document.getElementById('statWater').textContent = state.water;
+    document.getElementById('statEye').textContent = state.eye;
+    document.getElementById('statStretch').textContent = state.stretch;
+  }
+
+  function startEyeTimer(totalSec) {
+    let left = totalSec;
+    const ring = document.getElementById('eyeRing');
+    const secEl = document.getElementById('eyeSec');
+    const cueEl = document.getElementById('eyeCue');
+    const update = () => {
+      const donePct = (totalSec - left) / totalSec;
+      ring.style.setProperty('--deg', `${Math.round(donePct * 360)}deg`);
+      secEl.textContent = `${left}s`;
+      cueEl.textContent = left > 0
+        ? '抬头看向 6 米外远方，放松眉心，缓慢眨眼…'
+        : '20 秒完成！睫状肌已放松，点下方按钮盖章 ✨';
+    };
+    update();
+    eyeInterval = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        left = 0;
+        clearInterval(eyeInterval);
+        playTone('chime');
+      }
+      update();
+    }, 1000);
+  }
+
+  function completeCurrentReminder() {
+    if (state.pose === 'offer_water') {
+      state.water += 1;
+      triggerPose('happy');
+      playTone('chime');
+    } else if (state.pose === 'eye_care') {
+      state.eye += 1;
+      triggerPose('happy');
+      playTone('chime');
+    } else if (state.pose === 'stretch') {
+      state.stretch += 1;
+      triggerPose('happy');
+      playTone('chime');
+    } else if (state.pose === 'sleepy') {
+      document.body.classList.add('night-filter');
+      document.getElementById('nightBtn').classList.add('on');
+      triggerPose('idle');
+      playTone('drop');
+    } else if (state.pose === 'idle') {
+      triggerPose('happy');
+    } else {
+      triggerPose('idle');
+    }
+  }
+
+  function toggleWidgetMode() {
+    const on = document.body.classList.toggle('widget-mode');
+    document.getElementById('modeBtn').classList.toggle('on', on);
+    // Reset any custom drag position when switching layout
+    const anchor = document.getElementById('buddyAnchor');
+    anchor.style.left = '';
+    anchor.style.top = '';
+    anchor.style.right = '';
+    anchor.style.bottom = '';
+  }
+
+  function toggleNightFilter() {
+    const on = document.body.classList.toggle('night-filter');
+    document.getElementById('nightBtn').classList.toggle('on', on);
+  }
+
+  function toggleSound() {
+    state.soundOn = !state.soundOn;
+    const btn = document.getElementById('soundBtn');
+    btn.classList.toggle('on', state.soundOn);
+    btn.textContent = state.soundOn ? '🔔 水滴提示音：开' : '🔇 水滴提示音：关';
+  }
+
+  /* Simulate a real DeepSeek Harness long-running task */
+  function simulateAgentTask() {
+    if (state.simRunning) return;
+    state.simRunning = true;
+    const btn = document.getElementById('simRunBtn');
+    const hint = document.getElementById('agentStatusHint');
+    const stream = document.getElementById('chatStream');
+    btn.disabled = true;
+
+    const prompts = [
+      '帮我把整个 workspace 的 TypeScript 类型错误修完，然后跑一遍完整 vitest 回归。',
+      '帮我分析最近 50 轮对话的 Prompt Cache 断点，并生成一份精简重构 PR。',
+      '帮我给客户端加上双皮肤热切换和离线 PNG 导出，并跑一遍端到端检查。'
+    ];
+    const promptText = prompts[state.simCycleIndex % prompts.length];
+    const reminderCycle = ['offer_water', 'eye_care', 'stretch'];
+    const scheduledPose = reminderCycle[state.simCycleIndex % reminderCycle.length];
+    state.simCycleIndex += 1;
+
+    const userMsg = document.createElement('div');
+    userMsg.className = 'msg user';
+    userMsg.innerHTML = `<div class="msg-head">YOU · JUST NOW</div>${promptText}`;
+    stream.appendChild(userMsg);
+
+    const agentMsg = document.createElement('div');
+    agentMsg.className = 'msg agent';
+    agentMsg.innerHTML = `
+      <div class="msg-head"><span class="spinner"></span> DEEPSEEK HARNESS · THINKING &amp; RUNNING TOOLS…</div>
+      <div id="liveStepText">正在扫描工作区依赖并规划修改步骤…（预计等待 12 秒，小猫即将接管空窗期）</div>
+      <div id="liveTools">
+        <span class="tool-chip"><span class="spinner"></span> tool-fs-search · glob("**/*.ts")</span>
+      </div>
+    `;
+    stream.appendChild(agentMsg);
+    stream.scrollTop = stream.scrollHeight;
+
+    hint.innerHTML = `<span class="spinner"></span> <span>Agent 正在思考并运行工具（等待空窗期）→ 萌猫自动出动！</span>`;
+
+    // Trigger cozy cat 1.4s after AI starts working
+    setTimeout(() => {
+      triggerPose(scheduledPose);
+    }, 1400);
+
+    setTimeout(() => {
+      const tools = agentMsg.querySelector('#liveTools');
+      if (tools) {
+        tools.innerHTML = `
+          <span class="tool-chip done">✓ tool-fs-search · 24 files</span>
+          <span class="tool-chip"><span class="spinner"></span> tool-bash · pnpm test --run</span>
+        `;
+      }
+      stream.scrollTop = stream.scrollHeight;
+    }, 5200);
+
+    // Finish task after 12s and gently chime user back
+    setTimeout(() => {
+      state.tasks += 1;
+      state.simRunning = false;
+      btn.disabled = false;
+      agentMsg.querySelector('.msg-head').textContent = 'DEEPSEEK HARNESS · DONE (12.1s)';
+      const stepEl = agentMsg.querySelector('#liveStepText');
+      if (stepEl) stepEl.textContent = '全部 28 项测试已通过，改动 diff 已准备好，欢迎回来查看！';
+      const tools = agentMsg.querySelector('#liveTools');
+      if (tools) {
+        tools.innerHTML = `
+          <span class="tool-chip done">✓ tool-fs-search · 24 files</span>
+          <span class="tool-chip done">✓ tool-bash · 28 passed (0 failed)</span>
+        `;
+      }
+      hint.innerHTML = `<span>🟢 任务已完成！已用轻柔风铃叫回（当前累计陪跑 ${state.tasks} 轮）</span>`;
+      playTone('chime');
+      stream.scrollTop = stream.scrollHeight;
+    }, 12000);
+  }
+
+  /* Thermal Health Receipt Modal */
+  function openReceipt() {
+    const skinObj = SKINS[state.skin];
+    document.getElementById('rcptCatImg').src = `${skinObj.dir}/offer_water.png`;
+    document.getElementById('rcptCatName').textContent = skinObj.name;
+    document.getElementById('rcptWater').textContent = `${state.water} cups`;
+    document.getElementById('rcptEye').textContent = `${state.eye} breaks`;
+    document.getElementById('rcptStretch').textContent = `${state.stretch} times`;
+    document.getElementById('rcptTasks').textContent = `${state.tasks} runs`;
+    const score = Math.min(100, 68 + state.water * 6 + state.eye * 8 + state.stretch * 6);
+    document.getElementById('rcptScore').textContent = `${score} / 100`;
+
+    const paper = document.getElementById('receiptPaper');
+    paper.style.animation = 'none';
+    void paper.offsetWidth;
+    paper.style.animation = '';
+
+    document.getElementById('receiptModal').classList.add('open');
+    playTone('drop');
+  }
+
+  function closeReceipt() {
+    document.getElementById('receiptModal').classList.remove('open');
+  }
+
+  function downloadReceiptPng() {
+    const canvas = document.createElement('canvas');
+    const w = 640, h = 920;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#e7dfd1';
+    ctx.fillRect(0, 0, w, h);
+
+    // Paper sheet
+    ctx.fillStyle = '#faf6ed';
+    ctx.fillRect(50, 44, w - 100, h - 88);
+
+    // Serrated bottom edge
+    ctx.fillStyle = '#e7dfd1';
+    for (let x = 50; x < w - 50; x += 24) {
+      ctx.beginPath();
+      ctx.moveTo(x, h - 44);
+      ctx.lineTo(x + 12, h - 60);
+      ctx.lineTo(x + 24, h - 44);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#26201a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 28px monospace';
+    ctx.fillText('COZY WELLNESS RECEIPT', w / 2, 126);
+    ctx.font = '18px monospace';
+    ctx.fillStyle = '#746759';
+    ctx.fillText('2026-11-27 · DSH COZY WATER CAT', w / 2, 160);
+
+    const drawDash = (y) => {
+      ctx.strokeStyle = '#b9ac9b';
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(86, y);
+      ctx.lineTo(w - 86, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    drawDash(192);
+
+    const rows = [
+      ['COMPANION', SKINS[state.skin].short + ' Cat'],
+      ['HYDRATION', `${state.water} cups`],
+      ['20-20-20 EYE CARE', `${state.eye} breaks`],
+      ['ERGONOMIC STRETCH', `${state.stretch} times`],
+      ['AI TASKS ACCOMPANIED', `${state.tasks} runs`]
+    ];
+    let y = 252;
+    ctx.font = '21px monospace';
+    rows.forEach(([k, v]) => {
+      ctx.fillStyle = '#3a3027';
+      ctx.textAlign = 'left';
+      ctx.fillText(k, 86, y);
+      ctx.textAlign = 'right';
+      ctx.fillText(v, w - 86, y);
+      y += 52;
+    });
+
+    drawDash(y + 10);
+    y += 66;
+    const score = Math.min(100, 68 + state.water * 6 + state.eye * 8 + state.stretch * 6);
+    ctx.font = 'bold 26px monospace';
+    ctx.fillStyle = '#26201a';
+    ctx.textAlign = 'left';
+    ctx.fillText('BODY UPTIME SCORE', 86, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${score} / 100`, w - 86, y);
+    drawDash(y + 34);
+
+    // Barcode
+    let bx = 128;
+    const pattern = [4,3,2,5,6,3,2,4,5,2,4,6,3,2,5,3,6,2,4,3,5,4,2,6,3,4,2,5];
+    pattern.forEach((bw, idx) => {
+      if (idx % 2 === 0) {
+        ctx.fillStyle = '#26201a';
+        ctx.fillRect(bx, y + 70, bw * 3, 72);
+      }
+      bx += bw * 3.5;
+    });
+
+    ctx.textAlign = 'center';
+    ctx.font = '18px monospace';
+    ctx.fillStyle = '#746759';
+    ctx.fillText('*DSH-COZY-CAT-2026*', w / 2, y + 174);
+    ctx.fillText('THANK YOU FOR STAYING HYDRATED', w / 2, y + 210);
+    ctx.fillText('WHILE AI WRITES THE CODE.', w / 2, y + 238);
+
+    const a = document.createElement('a');
+    a.download = `cozy-cat-receipt-${state.skin}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }
+
+  /* Smooth dragging for the floating buddy */
+  (function initDrag() {
+    const anchor = document.getElementById('buddyAnchor');
+    const handle = document.getElementById('catStage');
+    let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    handle.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      moved = false;
+      const rect = anchor.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      handle.setPointerCapture(e.pointerId);
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (!moved) return;
+      anchor.style.right = 'auto';
+      anchor.style.bottom = 'auto';
+      anchor.style.left = `${Math.max(8, Math.min(window.innerWidth - anchor.offsetWidth - 8, origLeft + dx))}px`;
+      anchor.style.top = `${Math.max(60, Math.min(window.innerHeight - anchor.offsetHeight - 8, origTop + dy))}px`;
+    });
+
+    handle.addEventListener('pointerup', () => {
+      if (dragging && !moved) {
+        // Gentle click pet interaction
+        const order = ['offer_water', 'eye_care', 'stretch', 'happy', 'sleepy', 'idle'];
+        const next = order[(order.indexOf(state.pose) + 1) % order.length];
+        triggerPose(next);
+      }
+      dragging = false;
+    });
+  })();
+
+  renderBuddy();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Bundle patch layer: host half loads lib/index.js;
+# package.json#dsh.client makes DSH Desktop / Web load ./client into the browser module table.
+- insert:
+    - id: dsh-cozy-water-cat
+      name: dsh-cozy-water-cat

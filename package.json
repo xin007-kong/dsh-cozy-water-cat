@@ -1,0 +1,74 @@
+{
+  "name": "dsh-cozy-water-cat",
+  "version": "0.1.0",
+  "description": "A cozy storybook cat wellness buddy for DeepSeek Harness — offers water, guides 20-20-20 eye care, stretches, and prints thermal wellness receipts right during AI thinking windows.",
+  "icon": "icon.svg",
+  "author": "xin007-kong",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xin007-kong/dsh-cozy-water-cat.git"
+  },
+  "homepage": "https://github.com/xin007-kong/dsh-cozy-water-cat#readme",
+  "bugs": {
+    "url": "https://github.com/xin007-kong/dsh-cozy-water-cat/issues"
+  },
+  "type": "module",
+  "engines": {
+    "dsh": ">=0.2.0-rc.2"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "icon.svg",
+    "cordis.patch.yml",
+    "lib/index.js",
+    "lib/client.js",
+    "README.md",
+    "README_en.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-session-status"
+      ],
+      "platform": "web"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "desktop-pet",
+    "eye-care",
+    "hydration",
+    "wellness",
+    "vibe-coding"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.4 || >=4.0.6-alpha.2 <5.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "license": "MIT"
+}
