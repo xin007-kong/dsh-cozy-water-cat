@@ -22,7 +22,7 @@ papers_root = Path(${JSON.stringify(PAPERS_ROOT)})
 scenes_root = Path(${JSON.stringify(SCENES_ROOT)})
 
 skins = ['calico', 'cream']
-poses = ['idle', 'offer_water', 'eye_care', 'stretch', 'happy', 'sleepy']
+poses = ['idle', 'sunbathe', 'offer_water', 'eye_care', 'stretch', 'happy', 'sleepy']
 sprites = {}
 for s in skins:
     sprites[s] = {}

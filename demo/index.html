@@ -227,6 +227,35 @@
     transition: opacity 0.95s ease, transform 1.1s cubic-bezier(0.22,1,0.36,1), filter 0.95s ease;
   }
   .scene-layer.active { opacity: 0.94; transform: scale(1); filter: blur(0); }
+  .amb-svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;
+    -webkit-mask-image: radial-gradient(ellipse 46% 44% at 50% 48%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.58) 76%, transparent 98%);
+    mask-image: radial-gradient(ellipse 46% 44% at 50% 48%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.58) 76%, transparent 98%);
+  }
+  .amb-sun { transform-box: fill-box; transform-origin: center; animation: aSun 6.8s ease-in-out infinite; }
+  @keyframes aSun { 0%,100%{opacity:0.78;transform:scale(0.95)} 50%{opacity:1;transform:scale(1.1)} }
+  .amb-c1 { animation: aC1 22s linear infinite; }
+  .amb-c2 { animation: aC2 28s linear -10s infinite; }
+  @keyframes aC1 { 0%{transform:translate(-40px,2px);opacity:0} 14%{opacity:0.85} 84%{opacity:0.85} 100%{transform:translate(190px,-4px);opacity:0} }
+  @keyframes aC2 { 0%{transform:translate(-35px,-2px);opacity:0} 16%{opacity:0.72} 84%{opacity:0.72} 100%{transform:translate(185px,3px);opacity:0} }
+  .amb-b1 { animation: aB1 15s ease-in-out infinite; }
+  .amb-b2 { animation: aB2 15s ease-in-out -1.1s infinite; }
+  @keyframes aB1 { 0%{transform:translate(26px,78px) scale(0.75);opacity:0} 16%{opacity:0.76} 52%{transform:translate(126px,48px) scale(0.92);opacity:0.84} 82%{opacity:0.65} 100%{transform:translate(218px,34px) scale(0.68);opacity:0} }
+  @keyframes aB2 { 0%{transform:translate(14px,86px) scale(0.68);opacity:0} 18%{opacity:0.64} 54%{transform:translate(112px,58px) scale(0.82);opacity:0.72} 84%{opacity:0.55} 100%{transform:translate(206px,44px) scale(0.62);opacity:0} }
+  .amb-wing { transform-box: fill-box; transform-origin: center; animation: aWing 1.25s ease-in-out infinite; }
+  @keyframes aWing { 0%,100%{transform:scaleY(1)} 45%{transform:scaleY(0.32)} }
+  .amb-p1 { animation: aPet 11s ease-in-out infinite; }
+  .amb-p2 { animation: aPet 14s ease-in-out -5s infinite; }
+  @keyframes aPet { 0%{transform:translate(0,0) rotate(0);opacity:0} 15%{opacity:0.85} 55%{transform:translate(20px,42px) rotate(32deg);opacity:0.78} 100%{transform:translate(-8px,84px) rotate(-18deg);opacity:0} }
+  .amb-st1 { animation: aTwk 4.4s ease-in-out infinite; }
+  .amb-st2 { animation: aTwk 5.6s ease-in-out -1.8s infinite; }
+  @keyframes aTwk { 0%,100%{opacity:0.28} 50%{opacity:0.95} }
+  .amb-ff1 { animation: aFf1 9.5s ease-in-out infinite; }
+  .amb-ff2 { animation: aFf2 11.2s ease-in-out -2.8s infinite; }
+  @keyframes aFf1 { 0%,100%{transform:translate(0,0) scale(0.75);opacity:0.18} 35%{transform:translate(14px,-12px) scale(1.12);opacity:0.96} 70%{transform:translate(-8px,-20px) scale(0.88);opacity:0.45} }
+  @keyframes aFf2 { 0%,100%{transform:translate(0,0) scale(0.8);opacity:0.22} 40%{transform:translate(-15px,-10px) scale(1.15);opacity:0.94} 75%{transform:translate(8px,-18px) scale(0.85);opacity:0.4} }
+  .pose-sunbathe .cat-img { animation: cSun 4.6s ease-in-out infinite; }
+  @keyframes cSun { 0%,100%{transform:scaleY(1) translateY(0)} 50%{transform:scaleY(1.032) scaleX(0.985) translateY(-1.5px)} }
   .cat-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(24,16,10,0.26)); transform-origin: bottom center; }
   .pose-idle .cat-img { animation: cBreathe 3.6s ease-in-out infinite; }
   .pose-offer_water .cat-img { animation: cNudge 2.2s ease-in-out infinite; }
@@ -354,6 +383,7 @@
     <h1>趁 AI 还在运转，<br>先喝一口温水。</h1>
     <p>v0.2 治愈系手账版：无 AI 味定制线描图标、基于 AAO 与 ipRGC 480nm 节律的科学暖纸护眼、4 套手工水彩艺术小票纸底与四幕式墨韵显影出纸动效。</p>
     <div class="w-grid">
+      <button class="w-pill" onclick="triggerPose('sunbathe')">趴着晒太阳</button>
       <button class="w-pill" onclick="triggerPose('offer_water')">端水提醒</button>
       <button class="w-pill" onclick="triggerPose('eye_care')">20 秒望远镜护眼</button>
       <button class="w-pill" onclick="triggerPose('stretch')">肩颈伸懒腰</button>
@@ -436,6 +466,7 @@
         <img class="scene-layer" id="sc-meadow_breeze" src="../assets/scenes/meadow_breeze.png" alt="" draggable="false" />
         <img class="scene-layer" id="sc-apricot_dusk" src="../assets/scenes/apricot_dusk.png" alt="" draggable="false" />
         <img class="scene-layer" id="sc-starry_firefly" src="../assets/scenes/starry_firefly.png" alt="" draggable="false" />
+        <div id="ambientHost" style="position:absolute;inset:0;pointer-events:none;z-index:1;"></div>
       </div>
       <img class="cat-img" id="catImg" src="../assets/sprites/calico/offer_water.png" alt="Mimi" draggable="false" />
     </div>
@@ -456,6 +487,9 @@
       </button>
       <button class="dbtn" data-p="stretch" title="肩颈舒展" onclick="triggerPose('stretch')">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="2.3"/><path d="M6 5.5C7.6 8.8 9.6 10.8 12 10.8C14.4 10.8 16.4 8.8 18 5.5"/><path d="M12 10.8V19.5"/><path d="M8.8 19.5L12 15.8L15.2 19.5"/></svg>
+      </button>
+      <button class="dbtn" data-p="sunbathe" title="趴着晒太阳" onclick="triggerPose('sunbathe')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 3V5M12 19V21M3 12H5M19 12H21M5.6 5.6L7.1 7.1M16.9 16.9L18.4 18.4M18.4 5.6L16.9 7.1M7.1 16.9L5.6 18.4"/></svg>
       </button>
       <span class="dsep"></span>
       <button class="dbtn" id="dockLamp" title="科学暖纸护眼" onclick="toggleEyePanel()">
@@ -524,7 +558,8 @@ const PAPERS = {
   starlight: { id:'starlight', label:'星图', url:'../assets/papers/starlight.jpg', ink:'#f6ebd5', muted:'#c5b494', div:'rgba(218,196,152,0.38)', sbg:'rgba(232,198,134,0.12)', scol:'#e8c686', sbd:'rgba(232,198,134,0.58)', bar:'#eadbc0', dark:true }
 };
 const COPY = {
-  idle: { tag:'安静陪跑', tone:'', text:'我在这儿安安静静陪你写代码，等你让 AI 跑长任务时，我再趁空窗期端水过来。', note:'零打断机制：绝不在你打字时硬弹窗。点左下角按钮试试模拟 AI 思考触发！', cta:'摸摸头' },
+  idle: { tag:'安静陪跑', tone:'', text:'我在这儿安安静静陪你写代码，等你让 AI 跑长任务时，我再趁空窗期端水过来。', note:'零打断机制：绝不在你打字时硬弹窗。点左下角按钮试试模拟 AI 思考触发！', cta:'趴下晒晒太阳' },
+  sunbathe: { tag:'窗边晒太阳', tone:'', text:'阳光和微风都刚刚好，我先趴在这儿眯着眼晒会儿太阳陪你，等 AI 思考时我再起来端水。', note:'自然光节律：白天适当接触柔和日照与远景绿意，有助于稳定昼夜节律。', cta:'摸摸暖呼呼的背' },
   offer_water: { tag:'端水小提醒', tone:'water', text:'趁 DeepSeek 还在运转，先喝两口温水吧。我双手捧稳递给你啦。', note:'节律建议：不用一次灌半瓶，趁工具执行的 15 秒补水 2–3 口最容易坚持。', cta:'喝完啦' },
   eye_care: { tag:'20-20-20 护眼', tone:'eye', text:'先别盯着流式输出啦，跟我望向 6 米外远方 20 秒，任务跑完我会轻声叫你。', note:'AAO 眼科共识：盯屏时眨眼会从约 20 次/分降到 5 次/分，远眺与主动眨眼才是缓解视疲劳的关键。', cta:'远眺完成' },
   stretch: { tag:'肩颈舒展', tone:'', text:'已经连续专注很久啦，双臂举高跟本喵一起伸 10 秒大懒腰、慢慢转两圈脖子。', note:'体态贴士：头前倾 30° 时颈椎承重接近 18 kg，抬头展开胸廓立刻松很多。', cta:'活动好了' },
@@ -633,10 +668,28 @@ function completePose(){
 function resolveScene(){
   if(st.sceneMode==='off') return null;
   if(st.sceneMode!=='auto') return st.sceneMode;
+  if(st.pose==='sunbathe') return 'sunlit_window';
   if(st.pose==='eye_care'||st.pose==='stretch') return 'meadow_breeze';
   if(st.pose==='sleepy'||st.eye==='amber') return 'starry_firefly';
   if(st.eye==='sunset') return 'apricot_dusk';
   return 'sunlit_window';
+}
+let lastAmbScene = '';
+function renderAmbient(sc){
+  if(sc === lastAmbScene) return;
+  lastAmbScene = sc || '';
+  const host = document.getElementById('ambientHost');
+  if(!host) return;
+  if(!sc){ host.innerHTML = ''; return; }
+  if(sc==='sunlit_window'){
+    host.innerHTML = `<svg class="amb-svg" viewBox="0 0 240 200" fill="none"><defs><radialGradient id="dSun" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff9e4" stop-opacity="0.92"/><stop offset="42%" stop-color="#ffe3a3" stop-opacity="0.45"/><stop offset="100%" stop-color="#ffd384" stop-opacity="0"/></radialGradient></defs><circle class="amb-sun" cx="66" cy="48" r="34" fill="url(#dSun)"/><circle class="amb-sun" cx="66" cy="48" r="10" fill="#fff8de" opacity="0.82"/><g class="amb-c1"><path d="M12 58 C18 48, 34 47, 42 53 C49 49, 62 52, 64 59 C52 63, 24 63, 12 58 Z" fill="rgba(255,253,247,0.72)"/></g><g class="amb-c2"><path d="M20 74 C27 66, 40 66, 47 71 C54 68, 64 71, 66 76 C53 79, 30 79, 20 74 Z" fill="rgba(255,252,244,0.58)"/></g><g class="amb-b1"><path class="amb-wing" d="M-7 1 Q-3.5 -3 0 0 Q3.5 -3 7 1" stroke="#7b614b" stroke-width="1.25" stroke-linecap="round"/></g><g class="amb-b2"><path class="amb-wing" d="M-5 1 Q-2.5 -2.3 0 0 Q2.5 -2.3 5 1" stroke="#8c7059" stroke-width="1.1" stroke-linecap="round"/></g><ellipse class="amb-p1" cx="82" cy="52" rx="3.2" ry="1.7" fill="#f4b59e" opacity="0.82"/><ellipse class="amb-p2" cx="158" cy="44" rx="2.7" ry="1.5" fill="#f7c8b2" opacity="0.76"/></svg>`;
+  } else if(sc==='meadow_breeze'){
+    host.innerHTML = `<svg class="amb-svg" viewBox="0 0 240 200" fill="none"><g class="amb-c1"><path d="M8 54 C16 42, 34 40, 44 48 C53 43, 68 47, 72 56 C56 60, 22 60, 8 54 Z" fill="rgba(255,253,248,0.8)"/></g><g class="amb-c2"><path d="M14 70 C21 62, 36 61, 44 67 C51 64, 62 67, 64 73 C50 76, 26 76, 14 70 Z" fill="rgba(255,252,246,0.64)"/></g><g class="amb-b1"><path class="amb-wing" d="M-7 1 Q-3.5 -3.2 0 0 Q3.5 -3.2 7 1" stroke="#55707d" stroke-width="1.25" stroke-linecap="round"/></g><g class="amb-b2"><path class="amb-wing" d="M-5.2 1 Q-2.6 -2.4 0 0 Q2.6 -2.4 5.2 1" stroke="#69838f" stroke-width="1.1" stroke-linecap="round"/></g></svg>`;
+  } else if(sc==='apricot_dusk'){
+    host.innerHTML = `<svg class="amb-svg" viewBox="0 0 240 200" fill="none"><defs><radialGradient id="dDusk" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffecd0" stop-opacity="0.88"/><stop offset="48%" stop-color="#f7a97c" stop-opacity="0.42"/><stop offset="100%" stop-color="#d98882" stop-opacity="0"/></radialGradient></defs><circle class="amb-sun" cx="120" cy="96" r="40" fill="url(#dDusk)"/><g class="amb-c1"><path d="M10 64 C20 55, 38 55, 48 61 C58 58, 70 61, 74 67 C56 70, 24 70, 10 64 Z" fill="rgba(255,214,178,0.5)"/></g><g class="amb-b1"><path class="amb-wing" d="M-6.8 1 Q-3.4 -3 0 0 Q3.4 -3 6.8 1" stroke="#5d4759" stroke-width="1.25" stroke-linecap="round"/></g><g class="amb-b2"><path class="amb-wing" d="M-5 1 Q-2.5 -2.2 0 0 Q2.5 -2.2 5 1" stroke="#6f566a" stroke-width="1.1" stroke-linecap="round"/></g></svg>`;
+  } else {
+    host.innerHTML = `<svg class="amb-svg" viewBox="0 0 240 200" fill="none"><defs><radialGradient id="dMoon" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff5d6" stop-opacity="0.52"/><stop offset="100%" stop-color="#d4c398" stop-opacity="0"/></radialGradient><radialGradient id="dFf" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fff6c7" stop-opacity="1"/><stop offset="45%" stop-color="#f5be62" stop-opacity="0.55"/><stop offset="100%" stop-color="#f5be62" stop-opacity="0"/></radialGradient></defs><circle class="amb-sun" cx="168" cy="46" r="28" fill="url(#dMoon)"/><circle class="amb-st1" cx="74" cy="48" r="1.4" fill="#fff5d8"/><circle class="amb-st2" cx="112" cy="36" r="1.2" fill="#f6ebd0"/><circle class="amb-ff1" cx="68" cy="138" r="5.5" fill="url(#dFf)"/><circle class="amb-ff2" cx="174" cy="132" r="5" fill="url(#dFf)"/></svg>`;
+  }
 }
 function cycleScene(){
   const idx = SCENE_MODES.indexOf(st.sceneMode);
@@ -652,6 +705,7 @@ function render(){
     const el=document.getElementById('sc-'+id);
     if(el) el.classList.toggle('active', activeSc===id);
   });
+  renderAmbient(activeSc);
   const ds=document.getElementById('dockScene');
   if(ds){ ds.classList.toggle('active', st.sceneMode!=='off'); ds.title=`背景水彩微景（当前：${SCENE_LABELS[st.sceneMode]}，点击轮换）`; }
   document.getElementById('bubbleCard').style.display=st.panel==='bubble'?'block':'none';

@@ -6,6 +6,8 @@
 
 Traditional break timers interrupt you right in the middle of writing a prompt. **`dsh-cozy-water-cat`** listens to DeepSeek Harness's live session status (`useSessionStatus`) and **only pops up during natural AI thinking & tool-execution windows** — offering a glass of water with both paws, guiding a 20-20-20 far-gaze eye break, or doing a big ergonomic stretch. When the agent finishes, a gentle chime calls you right back.
 
+![Live preview: Mimi sunbathing loaf pose with living sun halo, drifting clouds, and gliding birds inside DeepSeek Harness](docs/preview-sunbathe-live.png)
+
 ![Live preview: organic feathered watercolor scenery backdrop + 20-20-20 eye-care bubble inside DeepSeek Harness](docs/preview-scenery-live.png)
 
 ![Live preview: Japanese stationery receipt studio inside DeepSeek Harness](docs/preview-dsh-live.png)
@@ -14,7 +16,7 @@ Traditional break timers interrupt you right in the middle of writing a prompt. 
 
 ## What's New in v0.2.0
 
-- **Organic Feathered Watercolor Mini-Landscapes (4 Adaptive Vignettes)**: Instead of floating over bare chrome, a soft, irregular hand-painted watercolor landscape blooms organically behind your cat — automatically crossfading with mood, time of day, and color temperature (**Sunlit Window Greenery**, **Meadow Breeze Hills** for 20-20-20 eye care, **Apricot Dusk Clouds**, and **Starry Firefly Night**), or cycleable anytime from the dock.
+- **Living Organic Watercolor Scenery + Sunbathing Loaf Pose (14 Transparent Sprites)**: A soft, borderless hand-painted watercolor vignette blooms behind your cat with **living ambient nature animations** — breathing sunlight halo, lazily drifting clouds, gentle gliding birds, floating petals, and twinkling night fireflies — softly fading in and out through a feathered radial mask. Plus brand-new cozy **Sunbathe** cat-loaf sprites for both Mimi and Mochi.
 - **Zero System Emojis · Bespoke Stationery Line Icons**: Warm-walnut frosted dock and rice-paper popover cards with custom 1.65px warm-ink SVG line icons.
 - **Evidence-Based Circadian Warm-Paper Eye Care (`6500K` / `5200K` / `4000K` / `2800K`)**:
   - Four optical presets (`6500K Standard`, `5200K Soft Paper`, `4000K Sunset Paper`, `2800K Amber Page`) with a 30%–100% intensity slider and automatic local-time circadian switching.

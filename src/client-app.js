@@ -149,7 +149,14 @@ const POSE_COPY = {
     tone: 'neutral',
     text: '我在这儿安安静静陪你写代码，等你让 AI 跑长任务时，我再趁空窗期端水过来。',
     science: '零打断机制：不在你打字时弹窗；点亮「AI 同步」后，下次模型一思考就会自然提醒。',
-    cta: '摸摸头',
+    cta: '趴下晒晒太阳',
+  },
+  sunbathe: {
+    tag: '窗边晒太阳',
+    tone: 'warm',
+    text: '阳光和微风都刚刚好，我先趴在这儿眯着眼晒会儿太阳陪你，等 AI 思考时我再起来端水。',
+    science: '自然光节律：白天适当接触柔和日照与远景绿意，有助于稳定昼夜节律、让晚上更容易入睡。',
+    cta: '摸摸暖呼呼的背',
   },
   offer_water: {
     tag: '端水小提醒',
@@ -186,6 +193,120 @@ const POSE_COPY = {
     science: '昼夜节律：视网膜 ipRGC 对 460–480 nm 蓝光最敏感，睡前降低色温并保持环境补光更利于入睡。',
     cta: '切到 2800K 琥珀纸',
   },
+}
+
+/** Living ambient nature overlay (sun, drifting clouds, gliding birds, petals, fireflies) */
+function AmbientNature({ sceneId }) {
+  if (!sceneId) return null
+  if (sceneId === 'sunlit_window') {
+    return h(
+      'svg',
+      { className: 'cwc-ambient-svg', viewBox: '0 0 240 200', fill: 'none' },
+      h('defs', null,
+        h('radialGradient', { id: 'cwcSunGlow', cx: '50%', cy: '50%', r: '50%' },
+          h('stop', { offset: '0%', stopColor: '#fff9e4', stopOpacity: '0.92' }),
+          h('stop', { offset: '42%', stopColor: '#ffe3a3', stopOpacity: '0.45' }),
+          h('stop', { offset: '100%', stopColor: '#ffd384', stopOpacity: '0' })
+        )
+      ),
+      // Breathing warm sun halo in upper-left
+      h('circle', { className: 'cwc-amb-sun', cx: 66, cy: 48, r: 34, fill: 'url(#cwcSunGlow)' }),
+      h('circle', { className: 'cwc-amb-sun-core', cx: 66, cy: 48, r: 10, fill: '#fff8de', opacity: '0.82' }),
+      // Soft drifting watercolor cloud wisps
+      h('g', { className: 'cwc-amb-cloud cwc-amb-cloud-1' },
+        h('path', { d: 'M12 58 C18 48, 34 47, 42 53 C49 49, 62 52, 64 59 C52 63, 24 63, 12 58 Z', fill: 'rgba(255,253,247,0.72)' })
+      ),
+      h('g', { className: 'cwc-amb-cloud cwc-amb-cloud-2' },
+        h('path', { d: 'M20 74 C27 66, 40 66, 47 71 C54 68, 64 71, 66 76 C53 79, 30 79, 20 74 Z', fill: 'rgba(255,252,244,0.58)' })
+      ),
+      // Gentle gliding pair of tiny birds across the sunlit sky
+      h('g', { className: 'cwc-amb-bird cwc-amb-bird-1' },
+        h('path', { className: 'cwc-wing', d: 'M-7 1 Q-3.5 -3 0 0 Q3.5 -3 7 1', stroke: '#7b614b', strokeWidth: '1.25', strokeLinecap: 'round' })
+      ),
+      h('g', { className: 'cwc-amb-bird cwc-amb-bird-2' },
+        h('path', { className: 'cwc-wing', d: 'M-5 1 Q-2.5 -2.3 0 0 Q2.5 -2.3 5 1', stroke: '#8c7059', strokeWidth: '1.1', strokeLinecap: 'round' })
+      ),
+      // Soft floating sunlit petals & golden dust motes
+      h('ellipse', { className: 'cwc-amb-petal cwc-amb-petal-1', cx: 82, cy: 52, rx: 3.2, ry: 1.7, fill: '#f4b59e', opacity: '0.82' }),
+      h('ellipse', { className: 'cwc-amb-petal cwc-amb-petal-2', cx: 158, cy: 44, rx: 2.7, ry: 1.5, fill: '#f7c8b2', opacity: '0.76' }),
+      h('circle', { className: 'cwc-amb-mote cwc-amb-mote-1', cx: 92, cy: 96, r: 1.6, fill: '#fff3c4' }),
+      h('circle', { className: 'cwc-amb-mote cwc-amb-mote-2', cx: 146, cy: 82, r: 1.3, fill: '#ffe8a8' })
+    )
+  }
+  if (sceneId === 'meadow_breeze') {
+    return h(
+      'svg',
+      { className: 'cwc-ambient-svg', viewBox: '0 0 240 200', fill: 'none' },
+      // Slowly sailing fluffy watercolor clouds
+      h('g', { className: 'cwc-amb-cloud cwc-amb-cloud-1' },
+        h('path', { d: 'M8 54 C16 42, 34 40, 44 48 C53 43, 68 47, 72 56 C56 60, 22 60, 8 54 Z', fill: 'rgba(255,253,248,0.8)' })
+      ),
+      h('g', { className: 'cwc-amb-cloud cwc-amb-cloud-2' },
+        h('path', { d: 'M14 70 C21 62, 36 61, 44 67 C51 64, 62 67, 64 73 C50 76, 26 76, 14 70 Z', fill: 'rgba(255,252,246,0.64)' })
+      ),
+      // Birds soaring calmly across the green meadow breeze
+      h('g', { className: 'cwc-amb-bird cwc-amb-bird-1' },
+        h('path', { className: 'cwc-wing', d: 'M-7 1 Q-3.5 -3.2 0 0 Q3.5 -3.2 7 1', stroke: '#55707d', strokeWidth: '1.25', strokeLinecap: 'round' })
+      ),
+      h('g', { className: 'cwc-amb-bird cwc-amb-bird-2' },
+        h('path', { className: 'cwc-wing', d: 'M-5.2 1 Q-2.6 -2.4 0 0 Q2.6 -2.4 5.2 1', stroke: '#69838f', strokeWidth: '1.1', strokeLinecap: 'round' })
+      ),
+      // Airy dandelion seeds drifting rightward
+      h('circle', { className: 'cwc-amb-seed cwc-amb-seed-1', cx: 64, cy: 112, r: 1.8, fill: '#fffdf7' }),
+      h('circle', { className: 'cwc-amb-seed cwc-amb-seed-2', cx: 108, cy: 128, r: 1.5, fill: '#fffdf7' })
+    )
+  }
+  if (sceneId === 'apricot_dusk') {
+    return h(
+      'svg',
+      { className: 'cwc-ambient-svg', viewBox: '0 0 240 200', fill: 'none' },
+      h('defs', null,
+        h('radialGradient', { id: 'cwcDuskSun', cx: '50%', cy: '50%', r: '50%' },
+          h('stop', { offset: '0%', stopColor: '#ffecd0', stopOpacity: '0.88' }),
+          h('stop', { offset: '48%', stopColor: '#f7a97c', stopOpacity: '0.42' }),
+          h('stop', { offset: '100%', stopColor: '#d98882', stopOpacity: '0' })
+        )
+      ),
+      h('circle', { className: 'cwc-amb-sun', cx: 120, cy: 96, r: 40, fill: 'url(#cwcDuskSun)' }),
+      h('g', { className: 'cwc-amb-cloud cwc-amb-cloud-1' },
+        h('path', { d: 'M10 64 C20 55, 38 55, 48 61 C58 58, 70 61, 74 67 C56 70, 24 70, 10 64 Z', fill: 'rgba(255,214,178,0.5)' })
+      ),
+      // Twilight homebound birds
+      h('g', { className: 'cwc-amb-bird cwc-amb-bird-1' },
+        h('path', { className: 'cwc-wing', d: 'M-6.8 1 Q-3.4 -3 0 0 Q3.4 -3 6.8 1', stroke: '#5d4759', strokeWidth: '1.25', strokeLinecap: 'round' })
+      ),
+      h('g', { className: 'cwc-amb-bird cwc-amb-bird-2' },
+        h('path', { className: 'cwc-wing', d: 'M-5 1 Q-2.5 -2.2 0 0 Q2.5 -2.2 5 1', stroke: '#6f566a', strokeWidth: '1.1', strokeLinecap: 'round' })
+      )
+    )
+  }
+  // starry_firefly
+  return h(
+    'svg',
+    { className: 'cwc-ambient-svg', viewBox: '0 0 240 200', fill: 'none' },
+    h('defs', null,
+      h('radialGradient', { id: 'cwcMoonAura', cx: '50%', cy: '50%', r: '50%' },
+        h('stop', { offset: '0%', stopColor: '#fff5d6', stopOpacity: '0.52' }),
+        h('stop', { offset: '100%', stopColor: '#d4c398', stopOpacity: '0' })
+      ),
+      h('radialGradient', { id: 'cwcFirefly', cx: '50%', cy: '50%', r: '50%' },
+        h('stop', { offset: '0%', stopColor: '#fff6c7', stopOpacity: '1' }),
+        h('stop', { offset: '45%', stopColor: '#f5be62', stopOpacity: '0.55' }),
+        h('stop', { offset: '100%', stopColor: '#f5be62', stopOpacity: '0' })
+      )
+    ),
+    // Soft moonlight aura top-right
+    h('circle', { className: 'cwc-amb-sun', cx: 168, cy: 46, r: 28, fill: 'url(#cwcMoonAura)' }),
+    // Twinkling micro stars
+    h('circle', { className: 'cwc-amb-star cwc-amb-star-1', cx: 74, cy: 48, r: 1.4, fill: '#fff5d8' }),
+    h('circle', { className: 'cwc-amb-star cwc-amb-star-2', cx: 112, cy: 36, r: 1.2, fill: '#f6ebd0' }),
+    h('circle', { className: 'cwc-amb-star cwc-amb-star-3', cx: 144, cy: 58, r: 1.5, fill: '#fff2cc' }),
+    // Wandering warm-gold fireflies
+    h('circle', { className: 'cwc-amb-ff cwc-amb-ff-1', cx: 68, cy: 138, r: 5.5, fill: 'url(#cwcFirefly)' }),
+    h('circle', { className: 'cwc-amb-ff cwc-amb-ff-2', cx: 174, cy: 132, r: 5, fill: 'url(#cwcFirefly)' }),
+    h('circle', { className: 'cwc-amb-ff cwc-amb-ff-3', cx: 92, cy: 152, r: 4.5, fill: 'url(#cwcFirefly)' }),
+    h('circle', { className: 'cwc-amb-ff cwc-amb-ff-4', cx: 158, cy: 148, r: 4.8, fill: 'url(#cwcFirefly)' })
+  )
 }
 
 /** Crisp 1.5px warm-ink stationery SVG icons (Zero system emojis on chrome!) */
@@ -621,6 +742,118 @@ const CSS_TEXT = `
   opacity: 0.94;
   transform: scale(1);
   filter: blur(0px);
+}
+/* Living ambient nature overlay softly masked inside the organic watercolor wash */
+.cwc-ambient-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  -webkit-mask-image: radial-gradient(ellipse 46% 44% at 50% 48%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.58) 76%, transparent 98%);
+  mask-image: radial-gradient(ellipse 46% 44% at 50% 48%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.58) 76%, transparent 98%);
+}
+.cwc-amb-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cwcSunPulse 6.8s ease-in-out infinite;
+}
+.cwc-amb-sun-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cwcSunPulse 6.8s ease-in-out infinite;
+}
+@keyframes cwcSunPulse {
+  0%, 100% { opacity: 0.78; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+.cwc-amb-cloud-1 { animation: cwcCloudDriftA 22s linear infinite; }
+.cwc-amb-cloud-2 { animation: cwcCloudDriftB 28s linear -10s infinite; }
+@keyframes cwcCloudDriftA {
+  0%   { transform: translate(-40px, 2px); opacity: 0; }
+  14%  { opacity: 0.85; }
+  84%  { opacity: 0.85; }
+  100% { transform: translate(190px, -4px); opacity: 0; }
+}
+@keyframes cwcCloudDriftB {
+  0%   { transform: translate(-35px, -2px); opacity: 0; }
+  16%  { opacity: 0.72; }
+  84%  { opacity: 0.72; }
+  100% { transform: translate(185px, 3px); opacity: 0; }
+}
+.cwc-amb-bird-1 { animation: cwcBirdGlideA 15s ease-in-out infinite; }
+.cwc-amb-bird-2 { animation: cwcBirdGlideB 15s ease-in-out -1.1s infinite; }
+@keyframes cwcBirdGlideA {
+  0%   { transform: translate(26px, 78px) scale(0.75); opacity: 0; }
+  16%  { opacity: 0.76; }
+  52%  { transform: translate(126px, 48px) scale(0.92); opacity: 0.84; }
+  82%  { opacity: 0.65; }
+  100% { transform: translate(218px, 34px) scale(0.68); opacity: 0; }
+}
+@keyframes cwcBirdGlideB {
+  0%   { transform: translate(14px, 86px) scale(0.68); opacity: 0; }
+  18%  { opacity: 0.64; }
+  54%  { transform: translate(112px, 58px) scale(0.82); opacity: 0.72; }
+  84%  { opacity: 0.55; }
+  100% { transform: translate(206px, 44px) scale(0.62); opacity: 0; }
+}
+.cwc-wing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cwcWingBeat 1.25s ease-in-out infinite;
+}
+@keyframes cwcWingBeat {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(0.32); }
+}
+.cwc-amb-petal-1 { animation: cwcPetalFall 11s ease-in-out infinite; }
+.cwc-amb-petal-2 { animation: cwcPetalFall 14s ease-in-out -5s infinite; }
+@keyframes cwcPetalFall {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  15%  { opacity: 0.85; }
+  55%  { transform: translate(20px, 42px) rotate(32deg); opacity: 0.78; }
+  100% { transform: translate(-8px, 84px) rotate(-18deg); opacity: 0; }
+}
+.cwc-amb-mote-1 { animation: cwcMoteFloat 7.5s ease-in-out infinite; }
+.cwc-amb-mote-2 { animation: cwcMoteFloat 9.2s ease-in-out -3.5s infinite; }
+@keyframes cwcMoteFloat {
+  0%, 100% { transform: translate(0, 4px); opacity: 0.25; }
+  50% { transform: translate(8px, -12px); opacity: 0.92; }
+}
+.cwc-amb-seed-1 { animation: cwcSeedDrift 13s ease-in-out infinite; }
+.cwc-amb-seed-2 { animation: cwcSeedDrift 16s ease-in-out -6s infinite; }
+@keyframes cwcSeedDrift {
+  0%   { transform: translate(-24px, 8px); opacity: 0; }
+  20%  { opacity: 0.82; }
+  55%  { transform: translate(48px, -10px); opacity: 0.74; }
+  100% { transform: translate(118px, -4px); opacity: 0; }
+}
+.cwc-amb-star-1 { animation: cwcTwinkle 4.4s ease-in-out infinite; }
+.cwc-amb-star-2 { animation: cwcTwinkle 5.6s ease-in-out -1.8s infinite; }
+.cwc-amb-star-3 { animation: cwcTwinkle 4.9s ease-in-out -3.1s infinite; }
+@keyframes cwcTwinkle {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.95; }
+}
+.cwc-amb-ff-1 { animation: cwcFireflyA 9.5s ease-in-out infinite; }
+.cwc-amb-ff-2 { animation: cwcFireflyB 11.2s ease-in-out -2.8s infinite; }
+.cwc-amb-ff-3 { animation: cwcFireflyA 10.4s ease-in-out -5.5s infinite; }
+.cwc-amb-ff-4 { animation: cwcFireflyB 12.6s ease-in-out -7.2s infinite; }
+@keyframes cwcFireflyA {
+  0%, 100% { transform: translate(0, 0) scale(0.75); opacity: 0.18; }
+  35% { transform: translate(14px, -12px) scale(1.12); opacity: 0.96; }
+  70% { transform: translate(-8px, -20px) scale(0.88); opacity: 0.45; }
+}
+@keyframes cwcFireflyB {
+  0%, 100% { transform: translate(0, 0) scale(0.8); opacity: 0.22; }
+  40% { transform: translate(-15px, -10px) scale(1.15); opacity: 0.94; }
+  75% { transform: translate(8px, -18px) scale(0.85); opacity: 0.4; }
+}
+.cwc-pose-sunbathe .cwc-cat-img { animation: cwcSunbathe 4.6s ease-in-out infinite; }
+@keyframes cwcSunbathe {
+  0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); }
+  50% { transform: scaleY(1.032) scaleX(0.985) translateY(-1.5px); }
 }
 .cwc-cat-img {
   position: relative;
@@ -1178,6 +1411,7 @@ function getCircadianPresetId() {
 function resolveActiveSceneId(sceneMode, pose, eyePresetId) {
   if (sceneMode === 'off') return null
   if (sceneMode && sceneMode !== 'auto' && SCENES[sceneMode]) return sceneMode
+  if (pose === 'sunbathe') return 'sunlit_window'
   if (pose === 'eye_care' || pose === 'stretch') return 'meadow_breeze'
   if (pose === 'sleepy' || eyePresetId === 'amber') return 'starry_firefly'
   if (eyePresetId === 'sunset') return 'apricot_dusk'
@@ -1765,8 +1999,16 @@ function CozyWaterCatOverlay(props) {
       setPanelMode('none')
       playTone('drop', prefsRef.current.soundOn)
     } else if (pose === 'happy') {
-      setPose('idle')
+      const hr = new Date().getHours()
+      setPose(hr >= 22 || hr < 6 ? 'idle' : 'sunbathe')
       setPanelMode('none')
+    } else if (pose === 'sunbathe') {
+      setPanelMode('none')
+      playTone('drop', prefsRef.current.soundOn)
+    } else if (pose === 'idle') {
+      setPose('sunbathe')
+      setPanelMode('none')
+      playTone('drop', prefsRef.current.soundOn)
     } else {
       setPose('happy')
       playTone('drop', prefsRef.current.soundOn)
@@ -1908,6 +2150,7 @@ function CozyWaterCatOverlay(props) {
                   name: pose === 'offer_water' || pose === 'happy' ? 'water'
                     : pose === 'eye_care' ? 'eye'
                     : pose === 'stretch' ? 'stretch'
+                    : pose === 'sunbathe' ? 'sun'
                     : pose === 'sleepy' ? 'lamp' : 'cat',
                   size: 13,
                 }),
@@ -1951,8 +2194,8 @@ function CozyWaterCatOverlay(props) {
               ),
               h('button', {
                 className: 'cwc-btn-ghost',
-                onClick: () => { setPose('idle'); setPanelMode('none') },
-              }, '先安静陪我')
+                onClick: () => { setPose('sunbathe'); setPanelMode('none') },
+              }, pose === 'sunbathe' ? '收起卡片' : '先趴着晒太阳')
             )
           )
         : null,
@@ -2048,7 +2291,8 @@ function CozyWaterCatOverlay(props) {
               alt: '',
               draggable: false,
             })
-          )
+          ),
+          h(AmbientNature, { sceneId: activeSceneId })
         ),
         agentRunning
           ? h('div', { className: 'cwc-live-pill' }, h('span', { className: 'cwc-live-dot' }), 'AI 运转中')
@@ -2101,6 +2345,11 @@ function CozyWaterCatOverlay(props) {
           title: '伸懒腰舒展肩颈',
           onClick: () => triggerPose('stretch'),
         }, h(Icon, { name: 'stretch', size: 15 })),
+        h('button', {
+          className: `cwc-dbtn${pose === 'sunbathe' ? ' active' : ''}`,
+          title: '趴着晒太阳',
+          onClick: () => triggerPose('sunbathe'),
+        }, h(Icon, { name: 'sun', size: 15 })),
         h('span', { className: 'cwc-dsep' }),
         h('button', {
           className: `cwc-dbtn${eyeActive || panelMode === 'eye_panel' ? ' active' : ''}`,
