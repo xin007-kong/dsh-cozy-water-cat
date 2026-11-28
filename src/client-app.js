@@ -11,6 +11,16 @@ const STORAGE_KEY_PREFS = 'dsh-cozy-water-cat:prefs:v2'
 // Embedded at build time by scripts/build.mjs (zero runtime broken links in Desktop/Web)
 const SPRITES = __SPRITES__
 const PAPERS = __PAPERS__
+const SCENES = __SCENES__
+
+const SCENE_MODES = [
+  { id: 'auto', label: '自动随情境' },
+  { id: 'sunlit_window', label: '晴光窗台' },
+  { id: 'meadow_breeze', label: '远山草坡' },
+  { id: 'apricot_dusk', label: '杏桃晚霞' },
+  { id: 'starry_firefly', label: '月夜萤火' },
+  { id: 'off', label: '隐藏风景' },
+]
 
 const SKINS = {
   calico: { id: 'calico', name: 'Mimi · 奶橘三花', short: 'Mimi' },
@@ -260,6 +270,11 @@ function Icon({ name, size = 15, strokeWidth = 1.65 }) {
       return h('svg', base,
         h('path', { d: 'M4 12A8 8 0 1 1 6.3 17.6' }),
         h('path', { d: 'M4 7.5V12.5H9' })
+      )
+    case 'scene':
+      return h('svg', base,
+        h('path', { d: 'M3 18L9.2 10.5L13.5 15L16.5 11.8L21 18' }),
+        h('circle', { cx: 16.5, cy: 7, r: 1.8 })
       )
     default:
       return null
@@ -563,7 +578,7 @@ const CSS_TEXT = `
 }
 .cwc-switch.on::after { transform: translateX(15px); }
 
-/* Cat Sprite Stage */
+/* Cat Sprite Stage + Organic Feathered Watercolor Scenery Backdrop */
 .cwc-stage {
   position: relative;
   width: 136px;
@@ -571,13 +586,49 @@ const CSS_TEXT = `
   display: grid;
   place-items: center;
   cursor: grab;
+  overflow: visible;
 }
 .cwc-stage:active { cursor: grabbing; }
-.cwc-cat-img {
+.cwc-scene-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 228px;
+  height: 192px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+  animation: cwcSceneDrift 10s ease-in-out infinite;
+}
+@keyframes cwcSceneDrift {
+  0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
+  50% { transform: translateX(-50%) translateY(-3px) scale(1.025); }
+}
+.cwc-scene-layer {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 8px 16px rgba(24, 16, 10, 0.22));
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92);
+  filter: blur(4px);
+  transition: opacity 0.95s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), filter 0.95s ease;
+  will-change: opacity, transform, filter;
+}
+.cwc-scene-layer.active {
+  opacity: 0.94;
+  transform: scale(1);
+  filter: blur(0px);
+}
+.cwc-cat-img {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 16px rgba(24, 16, 10, 0.26));
   transform-origin: bottom center;
   will-change: transform;
 }
@@ -619,6 +670,7 @@ const CSS_TEXT = `
   position: absolute;
   top: 6px;
   right: 4px;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1123,6 +1175,18 @@ function getCircadianPresetId() {
   return 'dayPaper'
 }
 
+function resolveActiveSceneId(sceneMode, pose, eyePresetId) {
+  if (sceneMode === 'off') return null
+  if (sceneMode && sceneMode !== 'auto' && SCENES[sceneMode]) return sceneMode
+  if (pose === 'eye_care' || pose === 'stretch') return 'meadow_breeze'
+  if (pose === 'sleepy' || eyePresetId === 'amber') return 'starry_firefly'
+  if (eyePresetId === 'sunset') return 'apricot_dusk'
+  const hr = new Date().getHours()
+  if (hr >= 22 || hr < 5) return 'starry_firefly'
+  if (hr >= 17 && hr < 22) return 'apricot_dusk'
+  return 'sunlit_window'
+}
+
 function getWellnessStamp(prefs) {
   if (prefs.water >= 5 && prefs.eye >= 3) return '满分续航 · WELLNESS'
   if (prefs.water >= 4) return '补水达人 · HYDRATED'
@@ -1147,6 +1211,7 @@ function loadPrefs() {
     eyeAuto: false,
     eyeIntensity: 80,
     paperTheme: 'washi',
+    sceneMode: 'auto',
     customPaperUrl: '',
     customPaperDark: false,
     memo: '',
@@ -1169,6 +1234,7 @@ function loadPrefs() {
         eyeAuto: Boolean(parsed.eyeAuto),
         eyeIntensity: typeof parsed.eyeIntensity === 'number' ? parsed.eyeIntensity : 80,
         paperTheme: parsed.paperTheme || 'washi',
+        sceneMode: parsed.sceneMode || 'auto',
         pos: parsed.pos || null,
       }
     }
@@ -1771,6 +1837,8 @@ function CozyWaterCatOverlay(props) {
 
   const skin = SKINS[prefs.skin] || SKINS.calico
   const spriteSrc = (SPRITES[skin.id] && SPRITES[skin.id][pose]) || SPRITES.calico.idle
+  const activeSceneId = resolveActiveSceneId(prefs.sceneMode || 'auto', pose, activePreset.id)
+  const sceneModeMeta = SCENE_MODES.find((m) => m.id === (prefs.sceneMode || 'auto')) || SCENE_MODES[0]
   const copy = POSE_COPY[pose] || POSE_COPY.idle
   const anchorStyle = prefs.pos
     ? { left: `${prefs.pos.left}px`, top: `${prefs.pos.top}px` }
@@ -1959,7 +2027,7 @@ function CozyWaterCatOverlay(props) {
           )
         : null,
 
-      // Cat sprite stage
+      // Cat sprite stage + organic feathered watercolor scenery backdrop
       h(
         'div',
         {
@@ -1969,6 +2037,19 @@ function CozyWaterCatOverlay(props) {
           onPointerMove,
           onPointerUp,
         },
+        h(
+          'div',
+          { className: 'cwc-scene-wrap', 'aria-hidden': 'true' },
+          Object.keys(SCENES).map((sid) =>
+            h('img', {
+              key: sid,
+              className: `cwc-scene-layer${activeSceneId === sid ? ' active' : ''}`,
+              src: SCENES[sid],
+              alt: '',
+              draggable: false,
+            })
+          )
+        ),
         agentRunning
           ? h('div', { className: 'cwc-live-pill' }, h('span', { className: 'cwc-live-dot' }), 'AI 运转中')
           : null,
@@ -1993,6 +2074,17 @@ function CozyWaterCatOverlay(props) {
             playTone('drop', prefs.soundOn)
           },
         }, h(Icon, { name: 'cat', size: 15 })),
+        h('button', {
+          className: `cwc-dbtn${(prefs.sceneMode || 'auto') !== 'off' ? ' active' : ''}`,
+          title: `背景水彩微景（当前：${sceneModeMeta.label}，点击轮换）`,
+          onClick: () => {
+            const cur = prefs.sceneMode || 'auto'
+            const idx = SCENE_MODES.findIndex((m) => m.id === cur)
+            const next = SCENE_MODES[(idx + 1) % SCENE_MODES.length].id
+            updatePrefs({ sceneMode: next })
+            playTone('drop', prefs.soundOn)
+          },
+        }, h(Icon, { name: 'scene', size: 15 })),
         h('span', { className: 'cwc-dsep' }),
         h('button', {
           className: `cwc-dbtn${pose === 'offer_water' && panelMode === 'bubble' ? ' active' : ''}`,

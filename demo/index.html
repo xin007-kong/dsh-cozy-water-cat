@@ -212,9 +212,22 @@
   .srow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 11px; color: #6f5e50; }
   .srow input { flex: 1; accent-color: #9e5c34; }
 
-  .cat-stage { position: relative; width: 176px; height: 176px; display: grid; place-items: center; cursor: grab; }
+  .cat-stage { position: relative; width: 176px; height: 176px; display: grid; place-items: center; cursor: grab; overflow: visible; }
   body.widget-mode .cat-stage { width: 236px; height: 236px; }
-  .cat-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(24,16,10,0.22)); transform-origin: bottom center; }
+  .scene-wrap {
+    position: absolute; left: 50%; bottom: -18px; width: 292px; height: 246px;
+    transform: translateX(-50%); pointer-events: none; z-index: 0;
+    animation: scDrift 10s ease-in-out infinite;
+  }
+  body.widget-mode .scene-wrap { width: 390px; height: 328px; bottom: -24px; }
+  @keyframes scDrift { 0%,100%{transform:translateX(-50%) translateY(0) scale(1)} 50%{transform:translateX(-50%) translateY(-4px) scale(1.025)} }
+  .scene-layer {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+    opacity: 0; transform: scale(0.92); filter: blur(4px);
+    transition: opacity 0.95s ease, transform 1.1s cubic-bezier(0.22,1,0.36,1), filter 0.95s ease;
+  }
+  .scene-layer.active { opacity: 0.94; transform: scale(1); filter: blur(0); }
+  .cat-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(24,16,10,0.26)); transform-origin: bottom center; }
   .pose-idle .cat-img { animation: cBreathe 3.6s ease-in-out infinite; }
   .pose-offer_water .cat-img { animation: cNudge 2.2s ease-in-out infinite; }
   .pose-eye_care .cat-img { animation: cPeer 3.4s ease-in-out infinite; }
@@ -418,12 +431,21 @@
     </div>
 
     <div class="cat-stage" id="catStage" title="单击展开/收起 · 按住拖动位置">
+      <div class="scene-wrap" aria-hidden="true">
+        <img class="scene-layer active" id="sc-sunlit_window" src="../assets/scenes/sunlit_window.png" alt="" draggable="false" />
+        <img class="scene-layer" id="sc-meadow_breeze" src="../assets/scenes/meadow_breeze.png" alt="" draggable="false" />
+        <img class="scene-layer" id="sc-apricot_dusk" src="../assets/scenes/apricot_dusk.png" alt="" draggable="false" />
+        <img class="scene-layer" id="sc-starry_firefly" src="../assets/scenes/starry_firefly.png" alt="" draggable="false" />
+      </div>
       <img class="cat-img" id="catImg" src="../assets/sprites/calico/offer_water.png" alt="Mimi" draggable="false" />
     </div>
 
     <div class="dock">
       <button class="dbtn" title="切换萌猫皮肤" onclick="toggleSkin()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10L4 4.5L9.2 7.5C10.9 7 13.1 7 14.8 7.5L20 4.5L19 10C20.3 11.4 21 13.1 21 15C21 18.8 17 21 12 21C7 21 3 18.8 3 15C3 13.1 3.7 11.4 5 10Z"/><circle cx="9.2" cy="13.8" r="0.9" fill="currentColor" stroke="none"/><circle cx="14.8" cy="13.8" r="0.9" fill="currentColor" stroke="none"/><path d="M10.8 16.2C11.4 16.8 12.6 16.8 13.2 16.2"/></svg>
+      </button>
+      <button class="dbtn active" id="dockScene" title="背景水彩微景（自动随情境，点击轮换）" onclick="cycleScene()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9.2 10.5L13.5 15L16.5 11.8L21 18"/><circle cx="16.5" cy="7" r="1.8"/></svg>
       </button>
       <span class="dsep"></span>
       <button class="dbtn active" data-p="offer_water" title="端水提醒" onclick="triggerPose('offer_water')">
@@ -511,7 +533,9 @@ const COPY = {
 };
 const PROMPT_TEXT = 'Vertical 3:4 minimalist Japanese fine-art handmade stationery paper texture background, soft watercolor wash and tiny delicate seasonal illustrations ONLY at the top and bottom margins, center 80% stays clean low-contrast matte paper grain for crisp receipt typography. No text, no borders.';
 
-let st = { skin:'calico', pose:'offer_water', panel:'bubble', eye:'off', intensity:80, paper:'washi', customUrl:'', water:2, eyeCnt:1, stretch:1, tasks:3, sim:false, simIdx:0 };
+const SCENE_MODES = ['auto', 'sunlit_window', 'meadow_breeze', 'apricot_dusk', 'starry_firefly', 'off'];
+const SCENE_LABELS = { auto: '自动随情境', sunlit_window: '晴光窗台', meadow_breeze: '远山草坡', apricot_dusk: '杏桃晚霞', starry_firefly: '月夜萤火', off: '隐藏风景' };
+let st = { skin:'calico', pose:'offer_water', panel:'bubble', eye:'off', intensity:80, paper:'washi', sceneMode:'auto', customUrl:'', water:2, eyeCnt:1, stretch:1, tasks:3, sim:false, simIdx:0 };
 let eyeTimer = null, actx = null;
 
 function playSound(type) {
@@ -606,10 +630,30 @@ function completePose(){
   else { triggerPose('idle',false); }
 }
 
+function resolveScene(){
+  if(st.sceneMode==='off') return null;
+  if(st.sceneMode!=='auto') return st.sceneMode;
+  if(st.pose==='eye_care'||st.pose==='stretch') return 'meadow_breeze';
+  if(st.pose==='sleepy'||st.eye==='amber') return 'starry_firefly';
+  if(st.eye==='sunset') return 'apricot_dusk';
+  return 'sunlit_window';
+}
+function cycleScene(){
+  const idx = SCENE_MODES.indexOf(st.sceneMode);
+  st.sceneMode = SCENE_MODES[(idx+1)%SCENE_MODES.length];
+  render(); playSound('drop');
+}
 function render(){
   const a=document.getElementById('buddyAnchor'), sk=SKINS[st.skin], c=COPY[st.pose];
   a.className='buddy-anchor pose-'+st.pose;
   document.getElementById('catImg').src=`${sk.dir}/${st.pose}.png`;
+  const activeSc = resolveScene();
+  ['sunlit_window','meadow_breeze','apricot_dusk','starry_firefly'].forEach(id=>{
+    const el=document.getElementById('sc-'+id);
+    if(el) el.classList.toggle('active', activeSc===id);
+  });
+  const ds=document.getElementById('dockScene');
+  if(ds){ ds.classList.toggle('active', st.sceneMode!=='off'); ds.title=`背景水彩微景（当前：${SCENE_LABELS[st.sceneMode]}，点击轮换）`; }
   document.getElementById('bubbleCard').style.display=st.panel==='bubble'?'block':'none';
   document.getElementById('eyeCard').style.display=st.panel==='eye'?'block':'none';
   const tag=document.getElementById('bTag');

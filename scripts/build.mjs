@@ -7,6 +7,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(__dirname, '..')
 const SPRITES_ROOT = join(REPO_ROOT, 'assets', 'sprites')
 const PAPERS_ROOT = join(REPO_ROOT, 'assets', 'papers')
+const SCENES_ROOT = join(REPO_ROOT, 'assets', 'scenes')
 const OUT_DIR = join(REPO_ROOT, 'lib')
 
 mkdirSync(OUT_DIR, { recursive: true })
@@ -18,6 +19,7 @@ from PIL import Image
 
 sprites_root = Path(${JSON.stringify(SPRITES_ROOT)})
 papers_root = Path(${JSON.stringify(PAPERS_ROOT)})
+scenes_root = Path(${JSON.stringify(SCENES_ROOT)})
 
 skins = ['calico', 'cream']
 poses = ['idle', 'offer_water', 'eye_care', 'stretch', 'happy', 'sleepy']
@@ -41,7 +43,16 @@ for name in ['washi', 'matcha', 'sunset', 'starlight']:
     b64 = base64.b64encode(buf.getvalue()).decode('ascii')
     papers[name] = 'data:image/webp;base64,' + b64
 
-print(json.dumps({'sprites': sprites, 'papers': papers}))
+scenes = {}
+for name in ['sunlit_window', 'meadow_breeze', 'apricot_dusk', 'starry_firefly']:
+    im = Image.open(scenes_root / f'{name}.png').convert('RGBA')
+    im = im.resize((320, 269), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, format='WEBP', quality=82, method=6)
+    b64 = base64.b64encode(buf.getvalue()).decode('ascii')
+    scenes[name] = 'data:image/webp;base64,' + b64
+
+print(json.dumps({'sprites': sprites, 'papers': papers, 'scenes': scenes}))
 `
 
 const payload = JSON.parse(
@@ -57,6 +68,7 @@ const srcBody = readFileSync(join(REPO_ROOT, 'src', 'client-app.js'), 'utf8')
 const filled = srcBody
   .replace('__SPRITES__', JSON.stringify(payload.sprites))
   .replace('__PAPERS__', JSON.stringify(payload.papers))
+  .replace('__SCENES__', JSON.stringify(payload.scenes))
 
 const clientBundle = [
   `/** ${pkg.name} v${pkg.version} — DeepSeek Harness Browser Client Bundle */`,
