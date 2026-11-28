@@ -256,6 +256,11 @@
   @keyframes aFf2 { 0%,100%{transform:translate(0,0) scale(0.8);opacity:0.22} 40%{transform:translate(-15px,-10px) scale(1.15);opacity:0.94} 75%{transform:translate(8px,-18px) scale(0.85);opacity:0.4} }
   .pose-sunbathe .cat-img { animation: cSun 4.6s ease-in-out infinite; }
   @keyframes cSun { 0%,100%{transform:scaleY(1) translateY(0)} 50%{transform:scaleY(1.032) scaleX(0.985) translateY(-1.5px)} }
+  .pose-roll .cat-img { animation: cRoll 1.55s ease-in-out infinite; transform-origin: 50% 68%; }
+  @keyframes cRoll { 0%,100%{transform:rotate(-6deg) translateY(0) scale(1)} 25%{transform:rotate(7deg) translateY(-3px) scale(1.03,0.98)} 50%{transform:rotate(-7.5deg) translateY(-1px) scale(0.99,1.02)} 75%{transform:rotate(5.5deg) translateY(-2.5px) scale(1.02,0.99)} }
+  .hearts { position:absolute; inset:0; pointer-events:none; z-index:4; }
+  .hdot { position:absolute; color:#e48e7b; font-size:15px; line-height:1; opacity:0; animation:hRise 1.35s ease-out forwards; }
+  @keyframes hRise { 0%{opacity:0;transform:translate(0,8px) scale(0.5)} 22%{opacity:0.95;transform:translate(var(--hx,0px),-6px) scale(1.08)} 100%{opacity:0;transform:translate(calc(var(--hx,0px)*1.8),-36px) scale(0.82)} }
   .cat-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(24,16,10,0.26)); transform-origin: bottom center; }
   .pose-idle .cat-img { animation: cBreathe 3.6s ease-in-out infinite; }
   .pose-offer_water .cat-img { animation: cNudge 2.2s ease-in-out infinite; }
@@ -384,6 +389,7 @@
     <p>v0.2 治愈系手账版：无 AI 味定制线描图标、基于 AAO 与 ipRGC 480nm 节律的科学暖纸护眼、4 套手工水彩艺术小票纸底与四幕式墨韵显影出纸动效。</p>
     <div class="w-grid">
       <button class="w-pill" onclick="triggerPose('sunbathe')">趴着晒太阳</button>
+      <button class="w-pill" onclick="triggerPose('roll')">翻肚皮打滚</button>
       <button class="w-pill" onclick="triggerPose('offer_water')">端水提醒</button>
       <button class="w-pill" onclick="triggerPose('eye_care')">20 秒望远镜护眼</button>
       <button class="w-pill" onclick="triggerPose('stretch')">肩颈伸懒腰</button>
@@ -460,7 +466,7 @@
       <div class="cnote" id="eyeScienceNote">无色温偏移，适合设计、调色时段。（据 AAO 共识：降色温保护夜间生物钟；缓解视疲劳仍需配合 20-20-20 远眺、主动眨眼与环境照明。）</div>
     </div>
 
-    <div class="cat-stage" id="catStage" title="单击展开/收起 · 按住拖动位置">
+    <div class="cat-stage" id="catStage" title="单击展开/收起 · 双击翻肚皮打滚 · 按住拖动位置" ondblclick="triggerPose('roll')">
       <div class="scene-wrap" aria-hidden="true">
         <img class="scene-layer active" id="sc-sunlit_window" src="../assets/scenes/sunlit_window.png" alt="" draggable="false" />
         <img class="scene-layer" id="sc-meadow_breeze" src="../assets/scenes/meadow_breeze.png" alt="" draggable="false" />
@@ -468,6 +474,7 @@
         <img class="scene-layer" id="sc-starry_firefly" src="../assets/scenes/starry_firefly.png" alt="" draggable="false" />
         <div id="ambientHost" style="position:absolute;inset:0;pointer-events:none;z-index:1;"></div>
       </div>
+      <div class="hearts" id="heartsHost" aria-hidden="true"></div>
       <img class="cat-img" id="catImg" src="../assets/sprites/calico/offer_water.png" alt="Mimi" draggable="false" />
     </div>
 
@@ -563,6 +570,7 @@ const PAPERS = {
 const COPY = {
   idle: { tag:'安静陪跑', tone:'', text:'我在这儿安安静静陪你写代码，等你让 AI 跑长任务时，我再趁空窗期端水过来。', note:'零打断机制：绝不在你打字时硬弹窗。点左下角按钮试试模拟 AI 思考触发！', cta:'趴下晒晒太阳' },
   sunbathe: { tag:'窗边晒太阳', tone:'', text:'阳光和微风都刚刚好，我先趴在这儿眯着眼晒会儿太阳陪你，等 AI 思考时我再起来端水。', note:'自然光节律：白天适当接触柔和日照与远景绿意，有助于稳定昼夜节律。', cta:'摸摸暖呼呼的背' },
+  roll: { tag:'翻肚皮撒娇', tone:'', text:'咕噜咕噜～翻个肚皮给你打个滚！写代码累了就摸摸本喵软乎乎的小爪垫吧。', note:'微休息贴士：双击小猫随时翻肚皮撒娇打滚，30 秒轻松笑容能帮大脑迅速回血。', cta:'再挠挠下巴' },
   offer_water: { tag:'端水小提醒', tone:'water', text:'趁 DeepSeek 还在运转，先喝两口温水吧。我双手捧稳递给你啦。', note:'节律建议：不用一次灌半瓶，趁工具执行的 15 秒补水 2–3 口最容易坚持。', cta:'喝完啦' },
   eye_care: { tag:'20-20-20 护眼', tone:'eye', text:'先别盯着流式输出啦，跟我望向 6 米外远方 20 秒，任务跑完我会轻声叫你。', note:'AAO 眼科共识：盯屏时眨眼会从约 20 次/分降到 5 次/分，远眺与主动眨眼才是缓解视疲劳的关键。', cta:'远眺完成' },
   stretch: { tag:'肩颈舒展', tone:'', text:'已经连续专注很久啦，双臂举高跟本喵一起伸 10 秒大懒腰、慢慢转两圈脖子。', note:'体态贴士：头前倾 30° 时颈椎承重接近 18 kg，抬头展开胸廓立刻松很多。', cta:'活动好了' },
@@ -579,13 +587,15 @@ let eyeTimer = null, stampTimer = null;
 const SFX_FILES = {
   water: '../assets/sfx/water.mp3',
   cat: '../assets/sfx/cat.mp3',
+  meow: '../assets/sfx/meow.mp3',
+  purr: '../assets/sfx/purr.mp3',
   bird: '../assets/sfx/bird.mp3',
   click: '../assets/sfx/click.mp3',
   chime: '../assets/sfx/chime.mp3',
   paper: '../assets/sfx/paper.mp3',
   stamp: '../assets/sfx/stamp.mp3'
 };
-const SFX_VOL = { water:0.42, cat:0.36, bird:0.3, click:0.34, chime:0.36, paper:0.44, stamp:0.48 };
+const SFX_VOL = { water:0.42, cat:0.36, meow:0.38, purr:0.44, bird:0.3, click:0.34, chime:0.36, paper:0.44, stamp:0.48 };
 
 function playClip(name) {
   if (!st.soundOn || !SFX_FILES[name]) return;
@@ -604,7 +614,7 @@ function playSound(type) {
     stampTimer = setTimeout(()=>playClip('stamp'), 1700);
     return;
   }
-  const map = { drop:'water', water:'water', cat:'cat', bird:'bird', click:'click', chime:'chime', paper:'paper', stamp:'stamp' };
+  const map = { drop:'water', water:'water', cat:'cat', meow:'meow', purr:'purr', bird:'bird', click:'click', chime:'chime', paper:'paper', stamp:'stamp' };
   playClip(map[type] || 'click');
 }
 
@@ -669,16 +679,24 @@ function triggerPose(p, open=true){
     tick();
     eyeTimer=setInterval(()=>{ left--; if(left<=0){left=0;clearInterval(eyeTimer);playSound('chime');} tick(); },1000);
   }
-  const cueMap = { offer_water:'water', eye_care:'bird', stretch:'click', sunbathe:'cat', happy:'chime', sleepy:'chime', idle:'click' };
+  const cueMap = { offer_water:'water', eye_care:'bird', stretch:'click', sunbathe:'purr', roll:'meow', happy:'chime', sleepy:'chime', idle:'cat' };
+  if(p==='roll') burstHearts();
   playSound(cueMap[p] || 'click');
+}
+
+function burstHearts(){
+  const host=document.getElementById('heartsHost'); if(!host) return;
+  host.innerHTML='<span class="hdot" style="left:26%;top:26%;--hx:-10px;">♥</span><span class="hdot" style="left:54%;top:16%;--hx:4px;animation-delay:0.14s;">♥</span><span class="hdot" style="left:72%;top:28%;--hx:12px;animation-delay:0.26s;">♥</span>';
 }
 
 function completePose(){
   if(st.pose==='offer_water'){ st.water++; triggerPose('happy'); playSound('chime'); }
   else if(st.pose==='eye_care'){ st.eyeCnt++; triggerPose('happy'); playSound('chime'); }
   else if(st.pose==='stretch'){ st.stretch++; triggerPose('happy'); playSound('chime'); }
-  else if(st.pose==='sleepy'){ setEyePreset('amber'); triggerPose('idle',false); playSound('drop'); }
-  else { triggerPose('idle',false); }
+  else if(st.pose==='sunbathe'){ triggerPose('roll'); }
+  else if(st.pose==='roll'){ burstHearts(); playSound('purr'); }
+  else if(st.pose==='sleepy'){ setEyePreset('amber'); triggerPose('sunbathe',false); playSound('drop'); }
+  else { triggerPose('sunbathe',false); }
 }
 
 function resolveScene(){
@@ -868,6 +886,31 @@ async function exportPng(){
     const a=document.createElement('a'); a.download=`cozy-cat-receipt-${st.paper}.png`; a.href=canvas.toDataURL('image/png'); a.click();
   } catch { alert('提示：本地 file:// 协议下浏览器会限制跨域图片导出，在 DeepSeek Harness 插件或本地 HTTP 服务中可一键导出带纸纹的高清 PNG。'); }
 }
+
+let isBlink=false, isWag=false;
+const HAS_BLINK = new Set(['idle','offer_water']);
+const HAS_WAG = new Set(['idle','offer_water','sunbathe']);
+function updateCatSprite(){
+  const sk=SKINS[st.skin];
+  const f = (isBlink && HAS_BLINK.has(st.pose)) ? st.pose+'_blink' : (isWag && HAS_WAG.has(st.pose)) ? st.pose+'_wag' : st.pose;
+  document.getElementById('catImg').src=`${sk.dir}/${f}.png`;
+}
+(function blinkLoop(){
+  setTimeout(()=>{
+    if(HAS_BLINK.has(st.pose)){
+      isBlink=true; updateCatSprite();
+      setTimeout(()=>{ isBlink=false; updateCatSprite(); blinkLoop(); }, 145);
+    } else { blinkLoop(); }
+  }, 2900 + Math.random()*3200);
+})();
+(function wagLoop(){
+  setTimeout(()=>{
+    if(HAS_WAG.has(st.pose)){
+      isWag=true; updateCatSprite();
+      setTimeout(()=>{ isWag=false; updateCatSprite(); wagLoop(); }, 600 + Math.random()*320);
+    } else { wagLoop(); }
+  }, 1500 + Math.random()*1800);
+})();
 
 renderEyeFilter(); render();
 </script>

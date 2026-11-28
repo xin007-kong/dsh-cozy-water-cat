@@ -6,6 +6,8 @@
 
 Traditional break timers interrupt you right in the middle of writing a prompt. **`dsh-cozy-water-cat`** listens to DeepSeek Harness's live session status (`useSessionStatus`) and **only pops up during natural AI thinking & tool-execution windows** — offering a glass of water with both paws, guiding a 20-20-20 far-gaze eye break, or doing a big ergonomic stretch. When the agent finishes, a gentle chime calls you right back.
 
+![Live preview: Mimi rolling belly-up with pink paw pads, natural blinking, tail swishing, and sunlit watercolor window](docs/preview-roll-live.png)
+
 ![Live preview: Mimi sunbathing loaf pose with living sun halo, drifting clouds, and gliding birds inside DeepSeek Harness](docs/preview-sunbathe-live.png)
 
 ![Live preview: organic feathered watercolor scenery backdrop + 20-20-20 eye-care bubble inside DeepSeek Harness](docs/preview-scenery-live.png)
@@ -26,8 +28,8 @@ Traditional break timers interrupt you right in the middle of writing a prompt. 
 - **Personalized Art-Paper Receipt Studio**:
   - Built-in **4 fine-art stationery paper textures** (`Washi`, `Matcha`, `Sunset`, `Starlight` with automatic gold-on-indigo dark typography).
   - Supports **uploading your own AI-generated paper background**, 1-click copyable prompt, editable daily journal memo, and 2× Retina PNG export with paper texture + mascot baked in.
-- **Real Studio-Recorded CC0 Foley Audio System (Curated via [vibe-motion/sound](https://github.com/vibe-motion/sound))**: 7 compact Freesound **CC0** real-world foley recordings bundled inline (~42 KB total) — clean water drop, soft calico cat meow, handmade paper slide + traditional rubber stamp choreographed to the 4-act receipt ritual, wooden wind chime, single morning bird chirp, and soft woodblock click — with a 1-click mute toggle in the dock.
-- **Dual Storybook Cat Skins & Local-Only Privacy**: Switch anytime between **Mimi (Calico)** and **Mochi (Butter Cream)** (14 transparent sprites including cozy **Sunbathe** cat-loaf pose, 100% local `localStorage`).
+- **Real Studio-Recorded CC0 Foley & Cat Vocals (Curated via [vibe-motion/sound](https://github.com/vibe-motion/sound))**: 9 compact Freesound **CC0** real recordings bundled inline — cute kitten meow, cozy studio cat purr, calico soft trill, clean water drop, handmade paper slide + traditional rubber stamp choreographed to the 4-act receipt ritual, wooden wind chime, morning bird chirp, and soft woodblock click — with a 1-click mute toggle in the dock.
+- **Alive Micro-Motion (26 Transparent Frames)**: Natural pixel-locked random eye blinking (with occasional double-blink), gentle tail swishing, plus double-click **belly-up roll-over (`roll`)** with floating hearts and pink paw pads for both **Mimi** and **Mochi** (100% local `localStorage`).
 
 ![Dual skin 12-pose sprite showcase](docs/preview-sprites.png)
 

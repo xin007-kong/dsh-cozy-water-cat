@@ -24,7 +24,12 @@ scenes_root = Path(${JSON.stringify(SCENES_ROOT)})
 sfx_root = Path(${JSON.stringify(SFX_ROOT)})
 
 skins = ['calico', 'cream']
-poses = ['idle', 'sunbathe', 'offer_water', 'eye_care', 'stretch', 'happy', 'sleepy']
+poses = [
+    'idle', 'idle_blink', 'idle_wag',
+    'sunbathe', 'sunbathe_wag',
+    'offer_water', 'offer_water_blink', 'offer_water_wag',
+    'eye_care', 'stretch', 'happy', 'sleepy', 'roll'
+]
 sprites = {}
 for s in skins:
     sprites[s] = {}
@@ -55,7 +60,7 @@ for name in ['sunlit_window', 'meadow_breeze', 'apricot_dusk', 'starry_firefly']
     scenes[name] = 'data:image/webp;base64,' + b64
 
 sfx = {}
-for name in ['water', 'paper', 'stamp', 'chime', 'bird', 'cat', 'click']:
+for name in ['water', 'paper', 'stamp', 'chime', 'bird', 'cat', 'meow', 'purr', 'click']:
     raw = (sfx_root / f'{name}.mp3').read_bytes()
     sfx[name] = 'data:audio/mpeg;base64,' + base64.b64encode(raw).decode('ascii')
 

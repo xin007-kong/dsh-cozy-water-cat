@@ -159,6 +159,13 @@ const POSE_COPY = {
     science: '自然光节律：白天适当接触柔和日照与远景绿意，有助于稳定昼夜节律、让晚上更容易入睡。',
     cta: '摸摸暖呼呼的背',
   },
+  roll: {
+    tag: '翻肚皮撒娇',
+    tone: 'warm',
+    text: '咕噜咕噜～翻个肚皮给你打个滚！写代码累了就摸摸本喵软乎乎的小爪垫吧。',
+    science: '微休息贴士：双击小猫随时触发翻肚皮打滚；30 秒轻松的笑容能让大脑从紧绷状态迅速回血。',
+    cta: '再挠挠下巴',
+  },
   offer_water: {
     tag: '端水小提醒',
     tone: 'water',
@@ -867,6 +874,32 @@ const CSS_TEXT = `
   0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); }
   50% { transform: scaleY(1.032) scaleX(0.985) translateY(-1.5px); }
 }
+.cwc-pose-roll .cwc-cat-img { animation: cwcRollWiggle 1.55s ease-in-out infinite; transform-origin: 50% 68%; }
+@keyframes cwcRollWiggle {
+  0%, 100% { transform: rotate(-6deg) translateY(0px) scale(1); }
+  25% { transform: rotate(7deg) translateY(-3px) scale(1.03, 0.98); }
+  50% { transform: rotate(-7.5deg) translateY(-1px) scale(0.99, 1.02); }
+  75% { transform: rotate(5.5deg) translateY(-2.5px) scale(1.02, 0.99); }
+}
+.cwc-hearts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.cwc-heart-dot {
+  position: absolute;
+  color: #e48e7b;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+  animation: cwcHeartRise 1.35s ease-out forwards;
+}
+@keyframes cwcHeartRise {
+  0% { opacity: 0; transform: translate(0, 8px) scale(0.5); }
+  22% { opacity: 0.95; transform: translate(var(--hx, 0px), -6px) scale(1.08); }
+  100% { opacity: 0; transform: translate(calc(var(--hx, 0px) * 1.8), -34px) scale(0.82); }
+}
 .cwc-cat-img {
   position: relative;
   z-index: 2;
@@ -1505,6 +1538,8 @@ function savePrefs(prefs) {
 const SFX_VOLUMES = {
   water: 0.42,
   cat: 0.36,
+  meow: 0.38,
+  purr: 0.44,
   bird: 0.3,
   click: 0.34,
   chime: 0.36,
@@ -1538,6 +1573,8 @@ function playTone(type, enabled) {
     drop: 'water',
     water: 'water',
     cat: 'cat',
+    meow: 'meow',
+    purr: 'purr',
     bird: 'bird',
     click: 'click',
     chime: 'chime',
@@ -1869,6 +1906,9 @@ function CozyWaterCatOverlay(props) {
   const [printSeq, setPrintSeq] = useState(0)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [autoTick, setAutoTick] = useState(0)
+  const [isBlinking, setIsBlinking] = useState(false)
+  const [isWagging, setIsWagging] = useState(false)
+  const [heartBurst, setHeartBurst] = useState(0)
 
   const prevRunningRef = useRef(false)
   const triggerTimerRef = useRef(null)
@@ -1890,6 +1930,78 @@ function CozyWaterCatOverlay(props) {
     const id = window.setInterval(() => setAutoTick((n) => n + 1), 5 * 60 * 1000)
     return () => window.clearInterval(id)
   }, [prefs.eyeAuto])
+
+  // Natural pixel-locked random eye blinking (with occasional organic double-blink)
+  useEffect(() => {
+    if (pose !== 'idle' && pose !== 'offer_water') {
+      setIsBlinking(false)
+      return undefined
+    }
+    let alive = true
+    let t1 = null
+    let t2 = null
+    let t3 = null
+    const schedule = () => {
+      const wait = 2900 + Math.random() * 3400
+      t1 = window.setTimeout(() => {
+        if (!alive) return
+        setIsBlinking(true)
+        t2 = window.setTimeout(() => {
+          if (!alive) return
+          setIsBlinking(false)
+          if (Math.random() < 0.28) {
+            t3 = window.setTimeout(() => {
+              if (!alive) return
+              setIsBlinking(true)
+              t2 = window.setTimeout(() => {
+                if (!alive) return
+                setIsBlinking(false)
+                schedule()
+              }, 115)
+            }, 165)
+          } else {
+            schedule()
+          }
+        }, 145)
+      }, wait)
+    }
+    schedule()
+    return () => {
+      alive = false
+      if (t1) window.clearTimeout(t1)
+      if (t2) window.clearTimeout(t2)
+      if (t3) window.clearTimeout(t3)
+    }
+  }, [pose])
+
+  // Natural gentle tail swishing for idle, offer_water, and sunbathe
+  useEffect(() => {
+    if (pose !== 'idle' && pose !== 'offer_water' && pose !== 'sunbathe') {
+      setIsWagging(false)
+      return undefined
+    }
+    let alive = true
+    let t1 = null
+    let t2 = null
+    const loop = () => {
+      const pause = 1400 + Math.random() * 1900
+      t1 = window.setTimeout(() => {
+        if (!alive) return
+        setIsWagging(true)
+        t2 = window.setTimeout(() => {
+          if (!alive) return
+          setIsWagging(false)
+          loop()
+        }, 560 + Math.random() * 360)
+      }, pause)
+    }
+    loop()
+    return () => {
+      alive = false
+      if (t1) window.clearTimeout(t1)
+      if (t2) window.clearTimeout(t2)
+    }
+  }, [pose])
 
   // 20-20-20 Eye-care countdown
   useEffect(() => {
@@ -1959,14 +2071,16 @@ function CozyWaterCatOverlay(props) {
   const triggerPose = useCallback((nextPose, open = true) => {
     setPose(nextPose)
     setPanelMode(open ? 'bubble' : 'none')
+    if (nextPose === 'roll') setHeartBurst((n) => n + 1)
     const cueMap = {
       offer_water: 'water',
       eye_care: 'bird',
       stretch: 'click',
-      sunbathe: 'cat',
+      sunbathe: 'purr',
+      roll: 'meow',
       happy: 'chime',
       sleepy: 'chime',
-      idle: 'click',
+      idle: 'cat',
     }
     playTone(cueMap[nextPose] || 'click', prefsRef.current.soundOn)
   }, [])
@@ -1995,15 +2109,20 @@ function CozyWaterCatOverlay(props) {
       setPose(hr >= 22 || hr < 6 ? 'idle' : 'sunbathe')
       setPanelMode('none')
     } else if (pose === 'sunbathe') {
-      setPanelMode('none')
-      playTone('cat', prefsRef.current.soundOn)
+      // Petting her warm sunlit back makes her joyfully roll over showing her belly!
+      setPose('roll')
+      setHeartBurst((n) => n + 1)
+      playTone('meow', prefsRef.current.soundOn)
+    } else if (pose === 'roll') {
+      setHeartBurst((n) => n + 1)
+      playTone('purr', prefsRef.current.soundOn)
     } else if (pose === 'idle') {
       setPose('sunbathe')
       setPanelMode('none')
-      playTone('cat', prefsRef.current.soundOn)
+      playTone('purr', prefsRef.current.soundOn)
     } else {
       setPose('happy')
-      playTone('drop', prefsRef.current.soundOn)
+      playTone('meow', prefsRef.current.soundOn)
     }
   }, [pose, updatePrefs])
 
@@ -2070,7 +2189,13 @@ function CozyWaterCatOverlay(props) {
   const eyeActive = activePreset.id !== 'off'
 
   const skin = SKINS[prefs.skin] || SKINS.calico
-  const spriteSrc = (SPRITES[skin.id] && SPRITES[skin.id][pose]) || SPRITES.calico.idle
+  const skinMap = SPRITES[skin.id] || SPRITES.calico
+  const frameKey = (isBlinking && skinMap[`${pose}_blink`])
+    ? `${pose}_blink`
+    : (isWagging && skinMap[`${pose}_wag`])
+      ? `${pose}_wag`
+      : pose
+  const spriteSrc = skinMap[frameKey] || skinMap[pose] || SPRITES.calico.idle
   const activeSceneId = resolveActiveSceneId(prefs.sceneMode || 'auto', pose, activePreset.id)
   const sceneModeMeta = SCENE_MODES.find((m) => m.id === (prefs.sceneMode || 'auto')) || SCENE_MODES[0]
   const copy = POSE_COPY[pose] || POSE_COPY.idle
@@ -2187,7 +2312,7 @@ function CozyWaterCatOverlay(props) {
               h('button', {
                 className: 'cwc-btn-ghost',
                 onClick: () => { setPose('sunbathe'); setPanelMode('none') },
-              }, pose === 'sunbathe' ? '收起卡片' : '先趴着晒太阳')
+              }, pose === 'sunbathe' || pose === 'roll' ? '收起卡片' : '先趴着晒太阳')
             )
           )
         : null,
@@ -2270,10 +2395,14 @@ function CozyWaterCatOverlay(props) {
         'div',
         {
           className: 'cwc-stage',
-          title: '单击展开/收起 · 按住拖动位置',
+          title: '单击展开/收起 · 双击翻肚皮撒娇打滚 · 按住拖动位置',
           onPointerDown,
           onPointerMove,
           onPointerUp,
+          onDoubleClick: (e) => {
+            e.stopPropagation()
+            triggerPose('roll', true)
+          },
         },
         h(
           'div',
@@ -2289,6 +2418,15 @@ function CozyWaterCatOverlay(props) {
           ),
           h(AmbientNature, { sceneId: activeSceneId })
         ),
+        heartBurst > 0
+          ? h(
+              'div',
+              { key: `hb-${heartBurst}`, className: 'cwc-hearts', 'aria-hidden': 'true' },
+              h('span', { className: 'cwc-heart-dot', style: { left: '26%', top: '26%', '--hx': '-10px', animationDelay: '0s' } }, '♥'),
+              h('span', { className: 'cwc-heart-dot', style: { left: '54%', top: '16%', '--hx': '4px', animationDelay: '0.14s' } }, '♥'),
+              h('span', { className: 'cwc-heart-dot', style: { left: '72%', top: '28%', '--hx': '12px', animationDelay: '0.26s' } }, '♥')
+            )
+          : null,
         agentRunning
           ? h('div', { className: 'cwc-live-pill' }, h('span', { className: 'cwc-live-dot' }), 'AI 运转中')
           : null,
@@ -2310,7 +2448,7 @@ function CozyWaterCatOverlay(props) {
           onClick: () => {
             const nextSkin = prefs.skin === 'calico' ? 'cream' : 'calico'
             updatePrefs({ skin: nextSkin })
-            playTone('cat', prefs.soundOn)
+            playTone('meow', prefs.soundOn)
           },
         }, h(Icon, { name: 'cat', size: 15 })),
         h('button', {
