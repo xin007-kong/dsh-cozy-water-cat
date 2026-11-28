@@ -1536,15 +1536,15 @@ function savePrefs(prefs) {
 
 // Real CC0 studio-recorded foley engine (curated via vibe-motion/sound from Freesound CC0)
 const SFX_VOLUMES = {
-  water: 0.42,
-  cat: 0.36,
-  meow: 0.38,
-  purr: 0.44,
-  bird: 0.3,
-  click: 0.34,
-  chime: 0.36,
-  paper: 0.44,
-  stamp: 0.48,
+  water: 0.4,
+  cat: 0.34,
+  meow: 0.34,
+  purr: 0.28,
+  bird: 0.26,
+  click: 0.32,
+  chime: 0.32,
+  paper: 0.42,
+  stamp: 0.44,
 }
 let printStampTimer = null
 
