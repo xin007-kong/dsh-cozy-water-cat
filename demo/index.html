@@ -261,6 +261,33 @@
   .hearts { position:absolute; inset:0; pointer-events:none; z-index:4; }
   .hdot { position:absolute; color:#e48e7b; font-size:15px; line-height:1; opacity:0; animation:hRise 1.35s ease-out forwards; }
   @keyframes hRise { 0%{opacity:0;transform:translate(0,8px) scale(0.5)} 22%{opacity:0.95;transform:translate(var(--hx,0px),-6px) scale(1.08)} 100%{opacity:0;transform:translate(calc(var(--hx,0px)*1.8),-36px) scale(0.82)} }
+  .cat-stage.away .cat-img { opacity: 0; pointer-events: none; }
+  .cat-stage.away .scene-wrap { opacity: 0.14; transition: opacity 0.6s ease; }
+  .roamer { position:fixed; width:136px; height:136px; z-index:420; pointer-events:none; display:none; place-items:center; }
+  .roamer.show { display:grid; }
+  .roamer.perched { pointer-events:auto; cursor:pointer; }
+  .roamer-img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(24,16,10,0.24)); }
+  .roamer.pose-walk .roamer-img { animation: rTrot 0.34s ease-in-out infinite; }
+  @keyframes rTrot { 0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-7px) rotate(2.5deg)} }
+  .roamer.pose-paw_tap .roamer-img { animation: rBoop 0.42s cubic-bezier(0.22,1.35,0.36,1) forwards; }
+  @keyframes rBoop { 0%{transform:translate(0,0)} 45%{transform:translate(-7px,-4px) rotate(-6deg) scale(1.04)} 100%{transform:translate(0,0)} }
+  .roamer.pose-happy .roamer-img { animation: cHop 0.62s cubic-bezier(0.28,0.84,0.42,1) infinite; }
+  .roamer.pose-sunbathe .roamer-img { animation: cSun 4.6s ease-in-out infinite; }
+  .roamer.pose-roll .roamer-img { animation: cRoll 1.45s ease-in-out infinite; }
+  .roamer.tumbling .roamer-img { animation: rTumble 0.85s cubic-bezier(0.22,1,0.36,1) forwards; }
+  @keyframes rTumble { 0%{transform:rotate(0) scale(1)} 50%{transform:rotate(-195deg) scale(0.95)} 100%{transform:rotate(-360deg) scale(1)} }
+  .roam-tag { position:absolute; top:-18px; left:50%; transform:translateX(-50%); white-space:nowrap; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:500; background:rgba(253,250,244,0.96); color:#3a2b20; border:1px solid rgba(138,106,78,0.26); box-shadow:0 4px 14px rgba(24,16,10,0.16); }
+  .paw-pr { position:fixed; width:18px; height:18px; color:rgba(154,114,82,0.62); pointer-events:none; z-index:410; animation:pFade 1.55s ease-out forwards; }
+  @keyframes pFade { 0%{opacity:0;transform:scale(0.6) rotate(var(--pr,0deg))} 18%{opacity:0.78;transform:scale(1) rotate(var(--pr,0deg))} 100%{opacity:0;transform:scale(0.9) rotate(var(--pr,0deg))} }
+  .boop-ring { position:fixed; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; border:2px solid rgba(214,146,86,0.9); background:radial-gradient(circle,rgba(255,224,168,0.45) 0%,transparent 70%); pointer-events:none; z-index:430; animation:bRing 0.78s ease-out forwards; }
+  @keyframes bRing { 0%{opacity:0.95;transform:scale(0.35)} 100%{opacity:0;transform:scale(1.9)} }
+  .yarn-ball { position:fixed; width:34px; height:34px; margin:-17px 0 0 -17px; pointer-events:none; z-index:418; display:none; filter:drop-shadow(0 5px 8px rgba(34,22,14,0.24)); }
+  .yarn-ball.show { display:block; }
+  .pgrid { display:grid; grid-template-columns:1fr; gap:6px; margin-top:8px; }
+  .pbtn { width:100%; border:1px solid rgba(114,92,72,0.18); background:rgba(255,255,255,0.75); color:#32261e; border-radius:10px; padding:8px 10px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:2px; font-family:inherit; transition:all 0.16s ease; }
+  .pbtn:hover { border-color:rgba(166,98,56,0.5); background:#fff; transform:translateY(-1px); }
+  .new-chat-btn { width:100%; border:1px solid var(--border); background:var(--panel-2); color:var(--text); border-radius:10px; padding:8px 12px; font-size:12.5px; font-weight:500; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all 0.16s ease; }
+  .new-chat-btn:hover { border-color:rgba(223,160,116,0.55); color:var(--accent); }
   .cat-img { position: relative; z-index: 2; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(24,16,10,0.26)); transform-origin: bottom center; }
   .pose-idle .cat-img { animation: cBreathe 3.6s ease-in-out infinite; }
   .pose-offer_water .cat-img { animation: cNudge 2.2s ease-in-out infinite; }
@@ -401,9 +428,10 @@
 
   <main class="workspace">
     <aside class="sidebar">
+      <button class="new-chat-btn" id="newChatBtn" onclick="onDemoNewChat()">＋ 新会话</button>
       <div class="side-label">Active Session</div>
-      <div class="side-card">
-        <strong>优化插件审美与护眼体验</strong>
+      <div class="side-card" id="activeSessionCard">
+        <strong id="sessionTitle">优化插件审美与护眼体验</strong>
         <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-top:4px;">dsh desktop · 0.2.2-rc.5</div>
       </div>
       <div class="side-label">Today's Wellness</div>
@@ -466,7 +494,20 @@
       <div class="cnote" id="eyeScienceNote">无色温偏移，适合设计、调色时段。（据 AAO 共识：降色温保护夜间生物钟；缓解视疲劳仍需配合 20-20-20 远眺、主动眨眼与环境照明。）</div>
     </div>
 
-    <div class="cat-stage" id="catStage" title="单击展开/收起 · 双击翻肚皮打滚 · 按住拖动位置" ondblclick="triggerPose('roll')">
+    <div class="card" id="playCard" style="display:none;">
+      <div class="card-head">
+        <span class="kicker">和萌猫一起玩</span>
+        <button class="xbtn" onclick="setPanel('none')">×</button>
+      </div>
+      <div class="pgrid">
+        <button class="pbtn" onclick="runNewChatQuest()"><strong style="font-size:12px;">跑去帮我点「新会话」</strong><span style="font-size:10.5px;color:#7c6b5c;">留爪印小跑到侧栏，抬爪真实拍下新建对话按钮</span></button>
+        <button class="pbtn" onclick="runYarnQuest()"><strong style="font-size:12px;">地上拍毛线球 + 追球打滚</strong><span style="font-size:10.5px;color:#7c6b5c;">滚出毛线球，看它伸爪拍飞、追球并 360° 翻滚</span></button>
+        <button class="pbtn" onclick="toggleComposerPerch()"><strong style="font-size:12px;">跳到输入框上沿陪我写</strong><span style="font-size:10.5px;color:#7c6b5c;">趴在聊天输入框边上晃尾巴、轻哼陪打字</span></button>
+        <button class="pbtn" onclick="runTumbleRoll()"><strong style="font-size:12px;">360° 翻肚皮撒娇打滚</strong><span style="font-size:10.5px;color:#7c6b5c;">顺着屏幕地面侧翻滚一圈露粉红肉垫</span></button>
+      </div>
+    </div>
+
+    <div class="cat-stage" id="catStage" title="单击展开/收起 · 双击 360° 翻肚皮打滚 · 按住拖动位置" ondblclick="runTumbleRoll()">
       <div class="scene-wrap" aria-hidden="true">
         <img class="scene-layer active" id="sc-sunlit_window" src="../assets/scenes/sunlit_window.png" alt="" draggable="false" />
         <img class="scene-layer" id="sc-meadow_breeze" src="../assets/scenes/meadow_breeze.png" alt="" draggable="false" />
@@ -484,6 +525,9 @@
       </button>
       <button class="dbtn active" id="dockScene" title="背景水彩微景（自动随情境，点击轮换）" onclick="cycleScene()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9.2 10.5L13.5 15L16.5 11.8L21 18"/><circle cx="16.5" cy="7" r="1.8"/></svg>
+      </button>
+      <button class="dbtn" id="dockPlay" title="和萌猫互动玩耍（点新会话 / 毛线球 / 趴输入框 / 360°打滚）" onclick="togglePlayPanel()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.2" cy="9.2" r="1.5" fill="currentColor" stroke="none"/><circle cx="10.6" cy="6.8" r="1.5" fill="currentColor" stroke="none"/><circle cx="14.2" cy="7.1" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.2" cy="9.8" r="1.5" fill="currentColor" stroke="none"/><path d="M8.5 15.2C8.5 12.6 10.2 11 12 11C13.8 11 15.5 12.6 15.5 15.2C15.5 17 14.2 18 12 18C9.8 18 8.5 17 8.5 15.2Z"/></svg>
       </button>
       <span class="dsep"></span>
       <button class="dbtn active" data-p="offer_water" title="端水提醒" onclick="triggerPose('offer_water')">
@@ -511,6 +555,14 @@
     </div>
   </div>
 
+  <div id="fxHost"></div>
+  <div class="yarn-ball" id="yarnBall">
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" fill="#d97a5b" stroke="#5a3826" stroke-width="2"/><path d="M8 14C13 9 23 9 28 14" stroke="#f7dfc9" stroke-width="1.8" stroke-linecap="round"/><path d="M6 20C13 15 23 16 30 22" stroke="#f7dfc9" stroke-width="1.7" stroke-linecap="round"/><path d="M12 6C11 14 14 23 22 30" stroke="#b55639" stroke-width="1.7" stroke-linecap="round"/><path d="M22 6C24 14 21 23 13 30" stroke="#f2ccb0" stroke-width="1.5" stroke-linecap="round"/></svg>
+  </div>
+  <div class="roamer" id="roamer" onclick="if(demoRoamPerched) toggleComposerPerch()">
+    <div class="roam-tag" id="roamTag" style="display:none;"></div>
+    <div id="roamFlip" style="width:100%;height:100%;"><img class="roamer-img" id="roamerImg" src="../assets/sprites/calico/walk.png" alt="" draggable="false" /></div>
+  </div>
   <input type="file" id="paperUpload" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="onUploadPaper(event)" />
 
   <div class="modal-mask" id="receiptModal" onclick="if(event.target===this) closeReceipt()">
@@ -635,6 +687,14 @@ function setSkin(s){ st.skin=s; document.getElementById('skinCalico').classList.
 function toggleSkin(){ setSkin(st.skin==='calico'?'cream':'calico'); }
 function setPanel(m){ st.panel=m; render(); }
 function toggleEyePanel(){ setPanel(st.panel==='eye'?'none':'eye'); playSound('click'); }
+function togglePlayPanel(){ setPanel(st.panel==='play'?'none':'play'); playSound('click'); }
+let demoSessCnt = 1;
+function onDemoNewChat(){
+  demoSessCnt++;
+  document.getElementById('sessionTitle').textContent = `全新灵感会话 #${demoSessCnt}`;
+  const stream = document.getElementById('chatStream');
+  stream.innerHTML = `<div class="msg agent"><div class="msg-head">DEEPSEEK HARNESS · NEW SESSION #${demoSessCnt}</div><div>小猫刚刚跑过来帮你点开了全新会话！随时可以输入新任务。</div></div>`;
+}
 function toggleWidgetMode(){ const on=document.body.classList.toggle('widget-mode'); document.getElementById('modeBtn').classList.toggle('on',on); playSound('click'); }
 
 function setEyePreset(id){ st.eye=id; renderEyeFilter(); render(); playSound('click'); }
@@ -744,6 +804,8 @@ function render(){
   if(ds){ ds.classList.toggle('active', st.sceneMode!=='off'); ds.title=`背景水彩微景（当前：${SCENE_LABELS[st.sceneMode]}，点击轮换）`; }
   document.getElementById('bubbleCard').style.display=st.panel==='bubble'?'block':'none';
   document.getElementById('eyeCard').style.display=st.panel==='eye'?'block':'none';
+  document.getElementById('playCard').style.display=st.panel==='play'?'block':'none';
+  document.getElementById('dockPlay').classList.toggle('active', st.panel==='play' || demoRoamActive);
   const tag=document.getElementById('bTag');
   tag.className='kicker '+c.tone; tag.textContent=`${c.tag} · ${sk.short}`;
   document.getElementById('bText').textContent=c.text;
@@ -911,6 +973,109 @@ function updateCatSprite(){
     } else { wagLoop(); }
   }, 1500 + Math.random()*1800);
 })();
+
+let demoQuestId = 0, demoRoamActive = false, demoRoamPerched = false, demoRoamPos = { x: 0, y: 0 };
+function demoHomeOrigin(){ const r=document.getElementById('catStage').getBoundingClientRect(); return { x:r.left+20, y:r.top+20 }; }
+function demoSetRoam(opts){
+  const el=document.getElementById('roamer'), img=document.getElementById('roamerImg'), fl=document.getElementById('roamFlip'), tag=document.getElementById('roamTag'), stage=document.getElementById('catStage');
+  if(!opts){ demoRoamActive=false; demoRoamPerched=false; el.className='roamer'; stage.classList.remove('away'); render(); return; }
+  demoRoamActive=true; demoRoamPerched=Boolean(opts.perched); demoRoamPos={x:opts.x,y:opts.y};
+  stage.classList.add('away');
+  el.className=`roamer show pose-${opts.pose}${opts.tumbling?' tumbling':''}${opts.perched?' perched':''}`;
+  el.style.left=opts.x+'px'; el.style.top=opts.y+'px';
+  fl.style.transform=opts.facing==='right'?'scaleX(-1)':'none';
+  img.src=`${SKINS[st.skin].dir}/${opts.pose}.png`;
+  if(opts.label){ tag.style.display='block'; tag.textContent=opts.label; } else { tag.style.display='none'; }
+}
+function demoSpawnPaw(x,y,ang){
+  const d=document.createElement('div'); d.className='paw-pr'; d.style.left=x+'px'; d.style.top=y+'px'; d.style.setProperty('--pr',Math.round(ang)+'deg');
+  d.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="7.2" cy="9.2" r="1.6"/><circle cx="10.6" cy="6.8" r="1.6"/><circle cx="14.2" cy="7.1" r="1.6"/><circle cx="17.2" cy="9.8" r="1.6"/><path d="M8.5 15.2C8.5 12.6 10.2 11 12 11C13.8 11 15.5 12.6 15.5 15.2C15.5 17 14.2 18 12 18C9.8 18 8.5 17 8.5 15.2Z"/></svg>';
+  document.getElementById('fxHost').appendChild(d); setTimeout(()=>d.remove(),1600);
+}
+function demoBoopRing(x,y){
+  const d=document.createElement('div'); d.className='boop-ring'; d.style.left=x+'px'; d.style.top=y+'px';
+  document.getElementById('fxHost').appendChild(d); setTimeout(()=>d.remove(),820);
+}
+function demoWait(ms,tk){ return new Promise(res=>setTimeout(()=>res(demoQuestId===tk),ms)); }
+function demoTween(tk,fx,fy,tx,ty,dur,opts={}){
+  return new Promise(res=>{
+    const stT=performance.now(); let lp=0; const dx=tx-fx, dy=ty-fy, fac=opts.facing||(dx>8?'right':'left'), ang=Math.atan2(dy,dx)*180/Math.PI+90;
+    const step=now=>{
+      if(demoQuestId!==tk) return res(false);
+      const raw=Math.min(1,(now-stT)/dur), e=raw<0.5?2*raw*raw:1-Math.pow(-2*raw+2,2)/2, ay=opts.arc?-Math.sin(raw*Math.PI)*opts.arc:0;
+      const cx=fx+dx*e, cy=fy+dy*e+ay;
+      demoSetRoam({x:cx,y:cy,facing:fac,pose:opts.pose||'walk',label:opts.label||'',tumbling:opts.tumbling});
+      if(opts.paws&&now-lp>230&&raw>0.08&&raw<0.92){ lp=now; demoSpawnPaw(cx+58,cy+106,ang); }
+      if(raw<1) requestAnimationFrame(step); else res(true);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function demoTweenYarn(tk,fx,fy,tx,ty,dur,spin){
+  const yb=document.getElementById('yarnBall'); yb.classList.add('show');
+  return new Promise(res=>{
+    const stT=performance.now();
+    const step=now=>{
+      if(demoQuestId!==tk){ yb.classList.remove('show'); return res(false); }
+      const raw=Math.min(1,(now-stT)/dur), e=1-Math.pow(1-raw,3), by=-Math.abs(Math.sin(raw*Math.PI*2.5))*(1-raw)*22;
+      yb.style.left=(fx+(tx-fx)*e)+'px'; yb.style.top=(fy+(ty-fy)*e+by)+'px'; yb.style.transform=`rotate(${Math.round(spin*e)}deg)`;
+      if(raw<1) requestAnimationFrame(step); else res(true);
+    };
+    requestAnimationFrame(step);
+  });
+}
+async function runNewChatQuest(){
+  const tk=++demoQuestId; setPanel('none'); const h=demoHomeOrigin(), btn=document.getElementById('newChatBtn');
+  const r=btn.getBoundingClientRect(), tx=r.right+4, ty=Math.max(18,r.top-38);
+  playSound('meow');
+  if(!await demoTween(tk,h.x,h.y,tx,ty,1200,{pose:'walk',paws:true,arc:22,label:'我来帮你点新会话～'})) return;
+  demoSetRoam({x:tx,y:ty,facing:'left',pose:'paw_tap',label:'喵爪轻戳！'}); playSound('click');
+  demoBoopRing(r.left+r.width/2,r.top+r.height/2); btn.click();
+  if(!await demoWait(580,tk)) return;
+  demoSetRoam({x:tx,y:ty,facing:'left',pose:'happy',label:'开好新会话啦！'}); playSound('chime');
+  if(!await demoWait(650,tk)) return;
+  if(!await demoTween(tk,tx,ty,h.x,h.y,1150,{pose:'walk',paws:true,arc:20})) return;
+  demoSetRoam(null); st.pose='sunbathe'; render();
+}
+async function runYarnQuest(){
+  const tk=++demoQuestId; setPanel('none'); const h=demoHomeOrigin(), fy=h.y+100, sx=Math.max(140,h.x-110), ex=Math.max(68,sx-220);
+  playSound('click'); if(!await demoTweenYarn(tk,sx,fy-36,sx,fy,340,-90)) return;
+  if(!await demoTween(tk,h.x,h.y,sx+18,h.y,620,{pose:'walk',paws:true,label:'咦，毛线球！'})) return;
+  demoSetRoam({x:sx+18,y:h.y,facing:'left',pose:'paw_tap',label:'拍一下～'}); playSound('click');
+  const yp=demoTweenYarn(tk,sx,fy,ex,fy,1050,-540);
+  if(!await demoWait(260,tk)) return;
+  const cx=Math.max(40,ex+24); const ok=await demoTween(tk,sx+18,h.y,cx,h.y,820,{pose:'walk',paws:true,label:'别跑！'});
+  await yp; if(!ok||demoQuestId!==tk) return;
+  playSound('meow');
+  if(!await demoTween(tk,cx,h.y,cx+68,h.y,780,{pose:'roll',facing:'left',tumbling:true,arc:14,label:'滚一圈～'})) return;
+  demoSetRoam({x:cx+68,y:h.y,facing:'left',pose:'roll',label:'抓到啦 ♥'}); playSound('purr');
+  if(!await demoWait(1300,tk)) return;
+  document.getElementById('yarnBall').classList.remove('show');
+  if(!await demoTween(tk,cx+68,h.y,h.x,h.y,900,{pose:'walk',paws:true})) return;
+  demoSetRoam(null); st.pose='roll'; render();
+}
+async function toggleComposerPerch(){
+  const tk=++demoQuestId; const h=demoHomeOrigin();
+  if(demoRoamPerched){
+    playSound('meow');
+    if(!await demoTween(tk,demoRoamPos.x,demoRoamPos.y,h.x,h.y,920,{pose:'walk',paws:true,arc:18,label:'回晒太阳角啦'})) return;
+    demoSetRoam(null); st.pose='sunbathe'; render(); return;
+  }
+  setPanel('none'); playSound('meow');
+  const comp=document.querySelector('.composer'), r=comp?comp.getBoundingClientRect():{right:window.innerWidth*0.7,top:window.innerHeight*0.75};
+  const px=Math.max(80,r.right-154), py=Math.max(40,r.top-106);
+  if(!await demoTween(tk,h.x,h.y,px,py,1020,{pose:'walk',paws:true,arc:24,label:'来输入框陪你写～'})) return;
+  demoSetRoam({x:px,y:py,facing:'left',pose:'sunbathe',label:'趴这儿陪你写 · 点我回角落',perched:true}); playSound('purr');
+}
+async function runTumbleRoll(){
+  const tk=++demoQuestId; setPanel('none'); const h=demoHomeOrigin(), lx=Math.max(40,h.x-84);
+  playSound('meow');
+  if(!await demoTween(tk,h.x,h.y,lx,h.y,760,{pose:'roll',facing:'left',tumbling:true,arc:14,label:'翻滚撒娇～'})) return;
+  demoSetRoam({x:lx,y:h.y,facing:'left',pose:'roll',label:'露肚皮 ♥'});
+  if(!await demoWait(900,tk)) return;
+  if(!await demoTween(tk,lx,h.y,h.x,h.y,680,{pose:'roll',facing:'right',tumbling:true,arc:10})) return;
+  demoSetRoam(null); st.pose='roll'; st.panel='bubble'; render(); burstHearts(); playSound('purr');
+}
 
 renderEyeFilter(); render();
 </script>

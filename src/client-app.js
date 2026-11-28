@@ -416,6 +416,14 @@ function Icon({ name, size = 15, strokeWidth = 1.65 }) {
         h('path', { d: 'M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z' }),
         h('path', { d: 'M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5' })
       )
+    case 'paw':
+      return h('svg', base,
+        h('circle', { cx: 7.2, cy: 9.2, r: 1.5, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 10.6, cy: 6.8, r: 1.5, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 14.2, cy: 7.1, r: 1.5, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 17.2, cy: 9.8, r: 1.5, fill: 'currentColor', stroke: 'none' }),
+        h('path', { d: 'M8.5 15.2C8.5 12.6 10.2 11 12 11C13.8 11 15.5 12.6 15.5 15.2C15.5 17 14.2 18 12 18C9.8 18 8.5 17 8.5 15.2Z' })
+      )
     default:
       return null
   }
@@ -900,6 +908,164 @@ const CSS_TEXT = `
   22% { opacity: 0.95; transform: translate(var(--hx, 0px), -6px) scale(1.08); }
   100% { opacity: 0; transform: translate(calc(var(--hx, 0px) * 1.8), -34px) scale(0.82); }
 }
+
+/* =========================================================
+   SCREEN-SPACE INTERACTIVE CAT ROAMER, YARN BALL & PAW PRINTS
+   ========================================================= */
+.cwc-stage.cwc-away .cwc-cat-img { opacity: 0; pointer-events: none; }
+.cwc-stage.cwc-away .cwc-scene-wrap { opacity: 0.14; transition: opacity 0.6s ease; }
+.cwc-roamer {
+  position: fixed;
+  width: 124px;
+  height: 124px;
+  z-index: 9540;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  will-change: left, top, transform;
+}
+.cwc-roamer.perched {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.cwc-roamer-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(24, 16, 10, 0.24));
+  transform-origin: center center;
+}
+.cwc-roamer.pose-walk .cwc-roamer-img {
+  animation: cwcTrotBounce 0.34s ease-in-out infinite;
+}
+@keyframes cwcTrotBounce {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(2.5deg); }
+}
+.cwc-roamer.pose-paw_tap .cwc-roamer-img {
+  animation: cwcPawBoop 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+@keyframes cwcPawBoop {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  45% { transform: translate(-7px, -4px) rotate(-6deg) scale(1.04); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+.cwc-roamer.pose-happy .cwc-roamer-img {
+  animation: cwcHop 0.62s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+}
+.cwc-roamer.pose-sunbathe .cwc-roamer-img {
+  animation: cwcSunbathe 4.6s ease-in-out infinite;
+}
+.cwc-roamer.pose-roll .cwc-roamer-img {
+  animation: cwcRollWiggle 1.45s ease-in-out infinite;
+}
+.cwc-roamer.tumbling .cwc-roamer-img {
+  animation: cwcTumbleSpin 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes cwcTumbleSpin {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(-195deg) scale(0.95); }
+  100% { transform: rotate(-360deg) scale(1); }
+}
+.cwc-roam-tag {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  background: rgba(253, 250, 244, 0.96);
+  color: #3a2b20;
+  border: 1px solid rgba(138, 106, 78, 0.26);
+  box-shadow: 0 4px 14px rgba(24, 16, 10, 0.16);
+  animation: cwcPop 0.24s ease-out;
+}
+.cwc-paw-print {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  color: rgba(154, 114, 82, 0.62);
+  pointer-events: none;
+  z-index: 9530;
+  animation: cwcPawFade 1.55s ease-out forwards;
+}
+@keyframes cwcPawFade {
+  0% { opacity: 0; transform: scale(0.6) rotate(var(--pr, 0deg)); }
+  18% { opacity: 0.78; transform: scale(1) rotate(var(--pr, 0deg)); }
+  100% { opacity: 0; transform: scale(0.9) rotate(var(--pr, 0deg)); }
+}
+.cwc-boop-ring {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-radius: 50%;
+  border: 2px solid rgba(214, 146, 86, 0.9);
+  background: radial-gradient(circle, rgba(255, 224, 168, 0.45) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 9545;
+  animation: cwcBoopRing 0.78s ease-out forwards;
+}
+@keyframes cwcBoopRing {
+  0% { opacity: 0.95; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+.cwc-yarn-ball {
+  position: fixed;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  pointer-events: none;
+  z-index: 9538;
+  filter: drop-shadow(0 5px 8px rgba(34, 22, 14, 0.24));
+  will-change: left, top, transform, opacity;
+}
+.cwc-play-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.cwc-play-btn {
+  width: 100%;
+  border: 1px solid rgba(114, 92, 72, 0.18);
+  background: rgba(255, 255, 255, 0.72);
+  color: #32261e;
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: all 0.16s ease;
+}
+.cwc-play-btn:hover {
+  border-color: rgba(166, 98, 56, 0.5);
+  background: #fff;
+  transform: translateY(-1px);
+}
+.cwc-play-btn.active {
+  border-color: #a66238;
+  background: rgba(224, 152, 102, 0.14);
+}
+.cwc-play-btn-title {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: #2f2219;
+}
+.cwc-play-btn-sub {
+  font-size: 10.5px;
+  color: #7c6b5c;
+  line-height: 1.4;
+}
 .cwc-cat-img {
   position: relative;
   z-index: 2;
@@ -994,8 +1160,8 @@ const CSS_TEXT = `
   opacity: 1;
 }
 .cwc-dbtn {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 1px solid transparent;
   background: transparent;
   color: #d8cdc0;
@@ -1895,10 +2061,60 @@ class SafeBoundary extends React.Component {
   }
 }
 
+function findNewChatButton() {
+  if (typeof document === 'undefined') return null
+  const nodes = Array.from(document.querySelectorAll('button, [role="button"], a'))
+  const exact = nodes.find((el) => {
+    if (el.closest('.cwc-root')) return false
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim()
+    const r = el.getBoundingClientRect()
+    return r.width > 24 && r.height > 16 && r.top >= 0 && r.left >= 0 && /^(新会话|新建对话|新对话|New\s*(Chat|Session|Conversation))$/i.test(txt)
+  })
+  if (exact) return exact
+  return nodes.find((el) => {
+    if (el.closest('.cwc-root')) return false
+    const txt = (el.textContent || '').trim()
+    const r = el.getBoundingClientRect()
+    return r.width > 40 && r.height > 20 && r.left < 280 && r.top < 150 && /(新会话|新建|New)/i.test(txt)
+  }) || null
+}
+
+function findComposerBox() {
+  if (typeof document === 'undefined') return null
+  const inputs = Array.from(document.querySelectorAll('textarea, [contenteditable="true"], input[type="text"]'))
+  const target = inputs.find((el) => {
+    if (el.closest('.cwc-root')) return false
+    const r = el.getBoundingClientRect()
+    return r.width > 180 && r.height > 18 && r.top > 80
+  })
+  if (!target) return null
+  let box = target
+  for (let i = 0; i < 4 && box.parentElement; i++) {
+    const pr = box.parentElement.getBoundingClientRect()
+    if (pr.width > target.getBoundingClientRect().width + 16 && pr.height < 260 && pr.height > 44) {
+      box = box.parentElement
+    }
+  }
+  return box
+}
+
+function YarnBallSvg() {
+  return h(
+    'svg',
+    { width: 34, height: 34, viewBox: '0 0 36 36', fill: 'none' },
+    h('circle', { cx: 18, cy: 18, r: 14, fill: '#d97a5b', stroke: '#5a3826', strokeWidth: 2 }),
+    h('path', { d: 'M8 14C13 9 23 9 28 14', stroke: '#f7dfc9', strokeWidth: 1.8, strokeLinecap: 'round' }),
+    h('path', { d: 'M6 20C13 15 23 16 30 22', stroke: '#f7dfc9', strokeWidth: 1.7, strokeLinecap: 'round' }),
+    h('path', { d: 'M12 6C11 14 14 23 22 30', stroke: '#b55639', strokeWidth: 1.7, strokeLinecap: 'round' }),
+    h('path', { d: 'M22 6C24 14 21 23 13 30', stroke: '#f2ccb0', strokeWidth: 1.5, strokeLinecap: 'round' }),
+    h('path', { d: 'M29 25C33 27 33 32 28 33', stroke: '#d97a5b', strokeWidth: 2, strokeLinecap: 'round' })
+  )
+}
+
 function CozyWaterCatOverlay(props) {
   const [prefs, setPrefs] = useState(loadPrefs)
   const [pose, setPose] = useState('offer_water')
-  // panelMode: 'none' | 'bubble' | 'eye_panel'
+  // panelMode: 'none' | 'bubble' | 'eye_panel' | 'play_panel'
   const [panelMode, setPanelMode] = useState('bubble')
   const [eyeSecLeft, setEyeSecLeft] = useState(20)
   const [agentRunning, setAgentRunning] = useState(false)
@@ -1909,10 +2125,18 @@ function CozyWaterCatOverlay(props) {
   const [isBlinking, setIsBlinking] = useState(false)
   const [isWagging, setIsWagging] = useState(false)
   const [heartBurst, setHeartBurst] = useState(0)
+  const [roam, setRoam] = useState(null)
+  const [pawPrints, setPawPrints] = useState([])
+  const [yarnBall, setYarnBall] = useState(null)
+  const [boopRing, setBoopRing] = useState(null)
 
   const prevRunningRef = useRef(false)
   const triggerTimerRef = useRef(null)
   const fileInputRef = useRef(null)
+  const stageRef = useRef(null)
+  const questIdRef = useRef(0)
+  const questRafsRef = useRef([])
+  const questTimersRef = useRef([])
   const prefsRef = useRef(prefs)
   prefsRef.current = prefs
 
@@ -2138,6 +2362,233 @@ function CozyWaterCatOverlay(props) {
     }
     reader.readAsDataURL(file)
     e.target.value = ''
+  }
+
+  // Interactive screen-space quest runner (cancellable, zero overlapping animations)
+  const cancelQuest = useCallback(() => {
+    questIdRef.current += 1
+    questRafsRef.current.forEach((id) => window.cancelAnimationFrame(id))
+    questTimersRef.current.forEach((id) => window.clearTimeout(id))
+    questRafsRef.current = []
+    questTimersRef.current = []
+    setYarnBall(null)
+    setBoopRing(null)
+  }, [])
+
+  useEffect(() => () => cancelQuest(), [cancelQuest])
+
+  const getHomeOrigin = () => {
+    if (stageRef.current) {
+      const r = stageRef.current.getBoundingClientRect()
+      return { x: r.left + 6, y: r.top + 6 }
+    }
+    return { x: Math.max(40, window.innerWidth - 160), y: Math.max(80, window.innerHeight - 230) }
+  }
+
+  const spawnPawPrint = (x, y, angleDeg) => {
+    const pid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setPawPrints((prev) => [...prev.slice(-10), { id: pid, x, y, rot: angleDeg }])
+    const tid = window.setTimeout(() => {
+      setPawPrints((prev) => prev.filter((p) => p.id !== pid))
+    }, 1600)
+    questTimersRef.current.push(tid)
+  }
+
+  const waitQuest = (ms, token) =>
+    new Promise((resolve) => {
+      const tid = window.setTimeout(() => resolve(questIdRef.current === token), ms)
+      questTimersRef.current.push(tid)
+    })
+
+  const tweenRoam = (token, fromX, fromY, toX, toY, duration, opts = {}) =>
+    new Promise((resolve) => {
+      const start = performance.now()
+      let lastPaw = 0
+      const dx = toX - fromX
+      const dy = toY - fromY
+      const facing = opts.facing || (dx > 8 ? 'right' : 'left')
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI) + 90
+
+      const step = (now) => {
+        if (questIdRef.current !== token) { resolve(false); return }
+        const raw = Math.min(1, (now - start) / Math.max(120, duration))
+        const ease = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2
+        const arcY = opts.arc ? -Math.sin(raw * Math.PI) * opts.arc : 0
+        const cx = fromX + dx * ease
+        const cy = fromY + dy * ease + arcY
+        setRoam({
+          x: cx,
+          y: cy,
+          facing,
+          pose: opts.pose || 'walk',
+          label: opts.label || '',
+          tumbling: Boolean(opts.tumbling),
+          perched: false,
+        })
+        if (opts.paws && now - lastPaw > 230 && raw > 0.08 && raw < 0.92) {
+          lastPaw = now
+          spawnPawPrint(cx + 56, cy + 96, angle)
+        }
+        if (raw < 1) {
+          const raf = window.requestAnimationFrame(step)
+          questRafsRef.current.push(raf)
+        } else {
+          resolve(true)
+        }
+      }
+      const raf = window.requestAnimationFrame(step)
+      questRafsRef.current.push(raf)
+    })
+
+  const tweenYarn = (token, fromX, fromY, toX, toY, duration, spinDeg) =>
+    new Promise((resolve) => {
+      const start = performance.now()
+      const step = (now) => {
+        if (questIdRef.current !== token) { resolve(false); return }
+        const raw = Math.min(1, (now - start) / Math.max(120, duration))
+        const ease = 1 - Math.pow(1 - raw, 3)
+        const bounceY = -Math.abs(Math.sin(raw * Math.PI * 2.5)) * (1 - raw) * 22
+        setYarnBall({
+          x: fromX + (toX - fromX) * ease,
+          y: fromY + (toY - fromY) * ease + bounceY,
+          rot: spinDeg * ease,
+          opacity: 1,
+        })
+        if (raw < 1) {
+          const raf = window.requestAnimationFrame(step)
+          questRafsRef.current.push(raf)
+        } else {
+          resolve(true)
+        }
+      }
+      const raf = window.requestAnimationFrame(step)
+      questRafsRef.current.push(raf)
+    })
+
+  // Quest 1: Trot across DSH to boop the real "新会话" button!
+  const runNewChatQuest = async () => {
+    cancelQuest()
+    const token = questIdRef.current
+    const home = getHomeOrigin()
+    const btn = findNewChatButton()
+    setPanelMode('none')
+    playTone('meow', prefsRef.current.soundOn)
+
+    const targetX = btn ? Math.min(window.innerWidth - 150, btn.getBoundingClientRect().right + 2) : 168
+    const targetY = btn ? Math.max(12, btn.getBoundingClientRect().top - 42) : 44
+
+    if (!(await tweenRoam(token, home.x, home.y, targetX, targetY, 1250, { pose: 'walk', paws: true, arc: 22, label: '我来帮你点新会话～' }))) return
+    setRoam({ x: targetX, y: targetY, facing: 'left', pose: 'paw_tap', label: '喵爪轻戳！', tumbling: false, perched: false })
+    playTone('click', prefsRef.current.soundOn)
+    if (btn) {
+      const br = btn.getBoundingClientRect()
+      setBoopRing({ id: Date.now(), x: br.left + br.width / 2, y: br.top + br.height / 2 })
+      try { btn.click() } catch {}
+    } else {
+      setBoopRing({ id: Date.now(), x: targetX - 10, y: targetY + 60 })
+    }
+    if (!(await waitQuest(580, token))) return
+    setBoopRing(null)
+    setRoam({ x: targetX, y: targetY, facing: 'left', pose: 'happy', label: btn ? '开好新会话啦！' : '戳完回来啦！', tumbling: false, perched: false })
+    playTone('chime', prefsRef.current.soundOn)
+    if (!(await waitQuest(650, token))) return
+    if (!(await tweenRoam(token, targetX, targetY, home.x, home.y, 1180, { pose: 'walk', paws: true, arc: 20, label: '' }))) return
+    setRoam(null)
+    setPose('sunbathe')
+  }
+
+  // Quest 2: Bat a rolling yarn ball across the floor, chase it, and 360° tumble-roll!
+  const runYarnQuest = async () => {
+    cancelQuest()
+    const token = questIdRef.current
+    const home = getHomeOrigin()
+    setPanelMode('none')
+
+    const floorY = home.y + 92
+    const ballStartX = Math.max(140, home.x - 105)
+    const ballEndX = Math.max(68, ballStartX - 210)
+
+    setYarnBall({ x: ballStartX, y: floorY - 36, rot: 0, opacity: 1 })
+    playTone('click', prefsRef.current.soundOn)
+    if (!(await tweenYarn(token, ballStartX, floorY - 36, ballStartX, floorY, 340, -90))) return
+
+    // Cat trots over to the yarn ball
+    const batCatX = ballStartX + 18
+    if (!(await tweenRoam(token, home.x, home.y, batCatX, home.y, 620, { pose: 'walk', paws: true, label: '咦，毛线球！' }))) return
+
+    // Paw tap bats the yarn ball flying across the floor!
+    setRoam({ x: batCatX, y: home.y, facing: 'left', pose: 'paw_tap', label: '拍一下～', tumbling: false, perched: false })
+    playTone('click', prefsRef.current.soundOn)
+    const yarnPromise = tweenYarn(token, ballStartX, floorY, ballEndX, floorY, 1050, -540)
+    if (!(await waitQuest(260, token))) return
+
+    // Cat chases the rolling yarn ball
+    const catchX = Math.max(40, ballEndX + 24)
+    const chaseOk = await tweenRoam(token, batCatX, home.y, catchX, home.y, 820, { pose: 'walk', paws: true, label: '别跑！' })
+    await yarnPromise
+    if (!chaseOk || questIdRef.current !== token) return
+
+    // 360° playful tumble-roll sideways beside the yarn ball!
+    playTone('meow', prefsRef.current.soundOn)
+    const rollToX = Math.min(window.innerWidth - 150, catchX + 68)
+    if (!(await tweenRoam(token, catchX, home.y, rollToX, home.y, 780, { pose: 'roll', facing: 'left', tumbling: true, arc: 14, label: '滚一圈～' }))) return
+
+    setRoam({ x: rollToX, y: home.y, facing: 'left', pose: 'roll', label: '抓到啦 ♥', tumbling: false, perched: false })
+    setHeartBurst((n) => n + 1)
+    playTone('purr', prefsRef.current.soundOn)
+    if (!(await waitQuest(1350, token))) return
+
+    setYarnBall(null)
+    if (!(await tweenRoam(token, rollToX, home.y, home.x, home.y, 920, { pose: 'walk', paws: true, label: '' }))) return
+    setRoam(null)
+    setPose('roll')
+  }
+
+  // Quest 3: Hop onto the top edge of DeepSeek Harness chat composer to watch you type!
+  const toggleComposerPerch = async () => {
+    if (roam && roam.perched) {
+      cancelQuest()
+      const token = questIdRef.current
+      const home = getHomeOrigin()
+      playTone('meow', prefsRef.current.soundOn)
+      if (!(await tweenRoam(token, roam.x, roam.y, home.x, home.y, 950, { pose: 'walk', paws: true, arc: 18, label: '回晒太阳角啦' }))) return
+      setRoam(null)
+      setPose('sunbathe')
+      return
+    }
+    cancelQuest()
+    const token = questIdRef.current
+    const home = getHomeOrigin()
+    const box = findComposerBox()
+    setPanelMode('none')
+    playTone('meow', prefsRef.current.soundOn)
+
+    const br = box ? box.getBoundingClientRect() : { right: window.innerWidth * 0.72, top: window.innerHeight * 0.56 }
+    const perchX = Math.max(80, Math.min(window.innerWidth - 160, br.right - 156))
+    const perchY = Math.max(40, br.top - 98)
+
+    if (!(await tweenRoam(token, home.x, home.y, perchX, perchY, 1050, { pose: 'walk', paws: true, arc: 24, label: '来输入框陪你写～' }))) return
+    setRoam({ x: perchX, y: perchY, facing: 'left', pose: 'sunbathe', label: '趴这儿陪你写 · 点我回角落', tumbling: false, perched: true })
+    playTone('purr', prefsRef.current.soundOn)
+  }
+
+  // Quest 4: Real 360° sideways tumble-roll right on the floor!
+  const runTumbleRoll = async () => {
+    cancelQuest()
+    const token = questIdRef.current
+    const home = getHomeOrigin()
+    setPanelMode('none')
+    playTone('meow', prefsRef.current.soundOn)
+    const leftX = Math.max(40, home.x - 84)
+    if (!(await tweenRoam(token, home.x, home.y, leftX, home.y, 760, { pose: 'roll', facing: 'left', tumbling: true, arc: 14, label: '翻滚撒娇～' }))) return
+    setRoam({ x: leftX, y: home.y, facing: 'left', pose: 'roll', label: '露肚皮 ♥', tumbling: false, perched: false })
+    if (!(await waitQuest(900, token))) return
+    if (!(await tweenRoam(token, leftX, home.y, home.x, home.y, 680, { pose: 'roll', facing: 'right', tumbling: true, arc: 10, label: '' }))) return
+    setRoam(null)
+    setPose('roll')
+    setPanelMode('bubble')
+    setHeartBurst((n) => n + 1)
+    playTone('purr', prefsRef.current.soundOn)
   }
 
   // Dragging support
@@ -2390,18 +2841,70 @@ function CozyWaterCatOverlay(props) {
           )
         : null,
 
+      // Mode 3: Playful Interactive Quests Drawer ("和 Mimi 玩耍")
+      panelMode === 'play_panel'
+        ? h(
+            'div',
+            { className: 'cwc-card' },
+            h(
+              'div',
+              { className: 'cwc-head' },
+              h(
+                'span',
+                { className: 'cwc-kicker warm' },
+                h(Icon, { name: 'paw', size: 13 }),
+                `和 ${skin.short} 一起玩`
+              ),
+              h('button', {
+                className: 'cwc-icon-x',
+                title: '关闭玩耍面板',
+                onClick: () => setPanelMode('none'),
+              }, h(Icon, { name: 'close', size: 13 }))
+            ),
+            h(
+              'div',
+              { className: 'cwc-play-grid' },
+              h(
+                'button',
+                { className: 'cwc-play-btn', onClick: runNewChatQuest },
+                h('div', { className: 'cwc-play-btn-title' }, '跑去帮我点「新会话」'),
+                h('div', { className: 'cwc-play-btn-sub' }, '留下一串小爪印跑到侧栏，抬爪真实拍下新建对话按钮')
+              ),
+              h(
+                'button',
+                { className: 'cwc-play-btn', onClick: runYarnQuest },
+                h('div', { className: 'cwc-play-btn-title' }, '地上拍毛线球 + 追球打滚'),
+                h('div', { className: 'cwc-play-btn-sub' }, '滚出毛线球，看它伸爪拍飞、追球并来个 360° 翻滚')
+              ),
+              h(
+                'button',
+                { className: `cwc-play-btn${roam && roam.perched ? ' active' : ''}`, onClick: toggleComposerPerch },
+                h('div', { className: 'cwc-play-btn-title' }, roam && roam.perched ? '叫小猫跳回晒太阳角落' : '跳到输入框上沿陪我写'),
+                h('div', { className: 'cwc-play-btn-sub' }, '趴在 DeepSeek 聊天输入框边上晃尾巴、轻哼陪你打字')
+              ),
+              h(
+                'button',
+                { className: 'cwc-play-btn', onClick: runTumbleRoll },
+                h('div', { className: 'cwc-play-btn-title' }, '360° 翻肚皮撒娇打滚'),
+                h('div', { className: 'cwc-play-btn-sub' }, '顺着屏幕地面侧翻滚一圈露粉红肉垫（双击小猫也可触发）')
+              )
+            )
+          )
+        : null,
+
       // Cat sprite stage + organic feathered watercolor scenery backdrop
       h(
         'div',
         {
-          className: 'cwc-stage',
-          title: '单击展开/收起 · 双击翻肚皮撒娇打滚 · 按住拖动位置',
+          ref: stageRef,
+          className: `cwc-stage${roam ? ' cwc-away' : ''}`,
+          title: '单击展开/收起 · 双击 360° 翻肚皮打滚 · 按住拖动位置',
           onPointerDown,
           onPointerMove,
           onPointerUp,
           onDoubleClick: (e) => {
             e.stopPropagation()
-            triggerPose('roll', true)
+            runTumbleRoll()
           },
         },
         h(
@@ -2462,6 +2965,14 @@ function CozyWaterCatOverlay(props) {
             playTone(next === 'sunlit_window' || next === 'meadow_breeze' ? 'bird' : next === 'off' ? 'click' : 'chime', prefs.soundOn)
           },
         }, h(Icon, { name: 'scene', size: 15 })),
+        h('button', {
+          className: `cwc-dbtn${panelMode === 'play_panel' || Boolean(roam) ? ' active' : ''}`,
+          title: `和 ${skin.short} 互动玩耍（点新会话 / 毛线球 / 趴输入框 / 360°打滚）`,
+          onClick: () => {
+            setPanelMode((m) => (m === 'play_panel' ? 'none' : 'play_panel'))
+            playTone('click', prefs.soundOn)
+          },
+        }, h(Icon, { name: 'paw', size: 15 })),
         h('span', { className: 'cwc-dsep' }),
         h('button', {
           className: `cwc-dbtn${pose === 'offer_water' && panelMode === 'bubble' ? ' active' : ''}`,
@@ -2522,6 +3033,61 @@ function CozyWaterCatOverlay(props) {
         }, h(Icon, { name: prefs.soundOn ? 'soundOn' : 'soundOff', size: 15 }))
       )
     ),
+
+    // Screen-space interactive effects: paw-print trail, boop ripple, yarn ball, and roaming cat
+    pawPrints.map((p) =>
+      h('div', {
+        key: p.id,
+        className: 'cwc-paw-print',
+        style: { left: `${p.x}px`, top: `${p.y}px`, '--pr': `${Math.round(p.rot)}deg` },
+      }, h(Icon, { name: 'paw', size: 16 }))
+    ),
+    boopRing
+      ? h('div', {
+          key: `boop-${boopRing.id}`,
+          className: 'cwc-boop-ring',
+          style: { left: `${boopRing.x}px`, top: `${boopRing.y}px` },
+        })
+      : null,
+    yarnBall
+      ? h('div', {
+          className: 'cwc-yarn-ball',
+          style: {
+            left: `${yarnBall.x}px`,
+            top: `${yarnBall.y}px`,
+            opacity: yarnBall.opacity,
+            transform: `rotate(${Math.round(yarnBall.rot)}deg)`,
+          },
+        }, h(YarnBallSvg))
+      : null,
+    roam
+      ? h(
+          'div',
+          {
+            className: `cwc-roamer pose-${roam.pose}${roam.tumbling ? ' tumbling' : ''}${roam.perched ? ' perched' : ''}`,
+            style: { left: `${roam.x}px`, top: `${roam.y}px` },
+            title: roam.perched ? '点击叫小猫跳回角落' : '',
+            onClick: roam.perched ? () => toggleComposerPerch() : undefined,
+          },
+          roam.label ? h('div', { className: 'cwc-roam-tag' }, roam.label) : null,
+          h(
+            'div',
+            {
+              style: {
+                width: '100%',
+                height: '100%',
+                transform: roam.facing === 'right' ? 'scaleX(-1)' : 'none',
+              },
+            },
+            h('img', {
+              className: 'cwc-roamer-img',
+              src: (roam.perched && isWagging && skinMap.sunbathe_wag) ? skinMap.sunbathe_wag : (skinMap[roam.pose] || skinMap.walk || spriteSrc),
+              alt: skin.name,
+              draggable: false,
+            })
+          )
+        )
+      : null,
 
     // Hidden local file picker for custom AI-generated receipt paper
     h('input', {

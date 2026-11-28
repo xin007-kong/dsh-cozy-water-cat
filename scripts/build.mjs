@@ -28,7 +28,8 @@ poses = [
     'idle', 'idle_blink', 'idle_wag',
     'sunbathe', 'sunbathe_wag',
     'offer_water', 'offer_water_blink', 'offer_water_wag',
-    'eye_care', 'stretch', 'happy', 'sleepy', 'roll'
+    'eye_care', 'stretch', 'happy', 'sleepy', 'roll',
+    'walk', 'paw_tap'
 ]
 sprites = {}
 for s in skins:
