@@ -12,6 +12,7 @@ const STORAGE_KEY_PREFS = 'dsh-cozy-water-cat:prefs:v2'
 const SPRITES = __SPRITES__
 const PAPERS = __PAPERS__
 const SCENES = __SCENES__
+const SFX = __SFX__
 
 const SCENE_MODES = [
   { id: 'auto', label: '自动随情境' },
@@ -396,6 +397,17 @@ function Icon({ name, size = 15, strokeWidth = 1.65 }) {
       return h('svg', base,
         h('path', { d: 'M3 18L9.2 10.5L13.5 15L16.5 11.8L21 18' }),
         h('circle', { cx: 16.5, cy: 7, r: 1.8 })
+      )
+    case 'soundOn':
+      return h('svg', base,
+        h('path', { d: 'M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z' }),
+        h('path', { d: 'M15 9.2C16.2 10.4 16.2 13.6 15 14.8' }),
+        h('path', { d: 'M17.8 6.8C20.2 9.4 20.2 14.6 17.8 17.2' })
+      )
+    case 'soundOff':
+      return h('svg', base,
+        h('path', { d: 'M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z' }),
+        h('path', { d: 'M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5' })
       )
     default:
       return null
@@ -1489,78 +1501,51 @@ function savePrefs(prefs) {
   } catch {}
 }
 
-let sharedAudioCtx = null
+// Real CC0 studio-recorded foley engine (curated via vibe-motion/sound from Freesound CC0)
+const SFX_VOLUMES = {
+  water: 0.42,
+  cat: 0.36,
+  bird: 0.3,
+  click: 0.34,
+  chime: 0.36,
+  paper: 0.44,
+  stamp: 0.48,
+}
+let printStampTimer = null
+
+function playClip(name, volumeOverride) {
+  if (typeof window === 'undefined' || !SFX || !SFX[name]) return false
+  try {
+    const audio = new window.Audio(SFX[name])
+    audio.volume = typeof volumeOverride === 'number' ? volumeOverride : (SFX_VOLUMES[name] || 0.38)
+    const p = audio.play()
+    if (p && typeof p.catch === 'function') p.catch(() => {})
+    return true
+  } catch {
+    return false
+  }
+}
+
 function playTone(type, enabled) {
   if (!enabled || typeof window === 'undefined') return
-  try {
-    const Ctor = window.AudioContext || window.webkitAudioContext
-    if (!Ctor) return
-    sharedAudioCtx = sharedAudioCtx || new Ctor()
-    const now = sharedAudioCtx.currentTime
-    if (type === 'drop') {
-      const osc = sharedAudioCtx.createOscillator()
-      const gain = sharedAudioCtx.createGain()
-      osc.type = 'sine'
-      osc.frequency.setValueAtTime(520, now)
-      osc.frequency.exponentialRampToValueAtTime(960, now + 0.13)
-      gain.gain.setValueAtTime(0.001, now)
-      gain.gain.linearRampToValueAtTime(0.1, now + 0.02)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2)
-      osc.connect(gain)
-      gain.connect(sharedAudioCtx.destination)
-      osc.start(now)
-      osc.stop(now + 0.22)
-    } else if (type === 'print') {
-      // Soft rhythmic paper-feed micro-rustles + gentle inked stamp thud at 1.72s
-      const ticks = [0.06, 0.24, 0.44, 0.64, 0.86, 1.08, 1.32]
-      ticks.forEach((dt) => {
-        const bufferSize = Math.floor(sharedAudioCtx.sampleRate * 0.045)
-        const noiseBuf = sharedAudioCtx.createBuffer(1, bufferSize, sharedAudioCtx.sampleRate)
-        const data = noiseBuf.getChannelData(0)
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45))
-        const src = sharedAudioCtx.createBufferSource()
-        src.buffer = noiseBuf
-        const filter = sharedAudioCtx.createBiquadFilter()
-        filter.type = 'bandpass'
-        filter.frequency.setValueAtTime(1900, now + dt)
-        filter.Q.setValueAtTime(1.4, now + dt)
-        const g = sharedAudioCtx.createGain()
-        g.gain.setValueAtTime(0.055, now + dt)
-        g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.05)
-        src.connect(filter)
-        filter.connect(g)
-        g.connect(sharedAudioCtx.destination)
-        src.start(now + dt)
-      })
-      // Gentle ceramic stamp thud when seal lands
-      const stampOsc = sharedAudioCtx.createOscillator()
-      const stampGain = sharedAudioCtx.createGain()
-      stampOsc.type = 'sine'
-      stampOsc.frequency.setValueAtTime(195, now + 1.72)
-      stampOsc.frequency.exponentialRampToValueAtTime(78, now + 1.84)
-      stampGain.gain.setValueAtTime(0.001, now + 1.72)
-      stampGain.gain.linearRampToValueAtTime(0.11, now + 1.735)
-      stampGain.gain.exponentialRampToValueAtTime(0.001, now + 1.88)
-      stampOsc.connect(stampGain)
-      stampGain.connect(sharedAudioCtx.destination)
-      stampOsc.start(now + 1.72)
-      stampOsc.stop(now + 1.9)
-    } else if (type === 'chime') {
-      ;[659.25, 880].forEach((freq, idx) => {
-        const osc = sharedAudioCtx.createOscillator()
-        const gain = sharedAudioCtx.createGain()
-        osc.type = 'triangle'
-        osc.frequency.setValueAtTime(freq, now + idx * 0.12)
-        gain.gain.setValueAtTime(0.001, now + idx * 0.12)
-        gain.gain.linearRampToValueAtTime(0.09, now + idx * 0.12 + 0.02)
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.4)
-        osc.connect(gain)
-        gain.connect(sharedAudioCtx.destination)
-        osc.start(now + idx * 0.12)
-        osc.stop(now + idx * 0.12 + 0.42)
-      })
-    }
-  } catch {}
+  if (type === 'print') {
+    if (printStampTimer) window.clearTimeout(printStampTimer)
+    window.setTimeout(() => playClip('paper'), 70)
+    printStampTimer = window.setTimeout(() => playClip('stamp'), 1700)
+    return
+  }
+  const map = {
+    drop: 'water',
+    water: 'water',
+    cat: 'cat',
+    bird: 'bird',
+    click: 'click',
+    chime: 'chime',
+    paper: 'paper',
+    stamp: 'stamp',
+  }
+  const clip = map[type] || 'click'
+  playClip(clip)
 }
 
 function loadImg(src) {
@@ -1974,9 +1959,16 @@ function CozyWaterCatOverlay(props) {
   const triggerPose = useCallback((nextPose, open = true) => {
     setPose(nextPose)
     setPanelMode(open ? 'bubble' : 'none')
-    if (nextPose === 'offer_water' || nextPose === 'happy') {
-      playTone('drop', prefsRef.current.soundOn)
+    const cueMap = {
+      offer_water: 'water',
+      eye_care: 'bird',
+      stretch: 'click',
+      sunbathe: 'cat',
+      happy: 'chime',
+      sleepy: 'chime',
+      idle: 'click',
     }
+    playTone(cueMap[nextPose] || 'click', prefsRef.current.soundOn)
   }, [])
 
   const handlePrimaryCta = useCallback(() => {
@@ -2004,11 +1996,11 @@ function CozyWaterCatOverlay(props) {
       setPanelMode('none')
     } else if (pose === 'sunbathe') {
       setPanelMode('none')
-      playTone('drop', prefsRef.current.soundOn)
+      playTone('cat', prefsRef.current.soundOn)
     } else if (pose === 'idle') {
       setPose('sunbathe')
       setPanelMode('none')
-      playTone('drop', prefsRef.current.soundOn)
+      playTone('cat', prefsRef.current.soundOn)
     } else {
       setPose('happy')
       playTone('drop', prefsRef.current.soundOn)
@@ -2229,7 +2221,10 @@ function CozyWaterCatOverlay(props) {
                   {
                     key: preset.id,
                     className: `cwc-kbtn${activePreset.id === preset.id ? ' active' : ''}`,
-                    onClick: () => updatePrefs({ eyePreset: preset.id, eyeAuto: false }),
+                    onClick: () => {
+                      updatePrefs({ eyePreset: preset.id, eyeAuto: false })
+                      playTone('click', prefs.soundOn)
+                    },
                   },
                   h('div', { className: 'cwc-kbtn-top' },
                     h('span', null, preset.label),
@@ -2315,7 +2310,7 @@ function CozyWaterCatOverlay(props) {
           onClick: () => {
             const nextSkin = prefs.skin === 'calico' ? 'cream' : 'calico'
             updatePrefs({ skin: nextSkin })
-            playTone('drop', prefs.soundOn)
+            playTone('cat', prefs.soundOn)
           },
         }, h(Icon, { name: 'cat', size: 15 })),
         h('button', {
@@ -2326,7 +2321,7 @@ function CozyWaterCatOverlay(props) {
             const idx = SCENE_MODES.findIndex((m) => m.id === cur)
             const next = SCENE_MODES[(idx + 1) % SCENE_MODES.length].id
             updatePrefs({ sceneMode: next })
-            playTone('drop', prefs.soundOn)
+            playTone(next === 'sunlit_window' || next === 'meadow_breeze' ? 'bird' : next === 'off' ? 'click' : 'chime', prefs.soundOn)
           },
         }, h(Icon, { name: 'scene', size: 15 })),
         h('span', { className: 'cwc-dsep' }),
@@ -2354,14 +2349,20 @@ function CozyWaterCatOverlay(props) {
         h('button', {
           className: `cwc-dbtn${eyeActive || panelMode === 'eye_panel' ? ' active' : ''}`,
           title: `科学暖纸护眼（${activePreset.kelvin}）`,
-          onClick: () => setPanelMode((m) => (m === 'eye_panel' ? 'none' : 'eye_panel')),
+          onClick: () => {
+            setPanelMode((m) => (m === 'eye_panel' ? 'none' : 'eye_panel'))
+            playTone('click', prefs.soundOn)
+          },
         }, h(Icon, { name: 'lamp', size: 15 })),
         h('button', {
           className: `cwc-dbtn${prefs.triggerOnNextRun ? ' active' : ''}`,
           title: prefs.triggerOnNextRun
             ? 'AI 同步已武装：下次模型开始思考 1.5 秒后自动提醒'
             : '点亮后，下次 AI 开始思考时立刻自动触发健康提醒',
-          onClick: () => updatePrefs((p) => ({ ...p, triggerOnNextRun: !p.triggerOnNextRun })),
+          onClick: () => {
+            updatePrefs((p) => ({ ...p, triggerOnNextRun: !p.triggerOnNextRun }))
+            playTone('click', prefs.soundOn)
+          },
         }, h(Icon, { name: 'pulse', size: 15 })),
         h('button', {
           className: `cwc-dbtn${receiptOpen ? ' active' : ''}`,
@@ -2371,7 +2372,16 @@ function CozyWaterCatOverlay(props) {
             setReceiptOpen(true)
             playTone('print', prefs.soundOn)
           },
-        }, h(Icon, { name: 'receipt', size: 15 }))
+        }, h(Icon, { name: 'receipt', size: 15 })),
+        h('button', {
+          className: `cwc-dbtn${prefs.soundOn ? ' active' : ''}`,
+          title: prefs.soundOn ? '治愈拟音：已开启（点击静音）' : '治愈拟音：已静音（点击开启）',
+          onClick: () => {
+            const next = !prefs.soundOn
+            updatePrefs({ soundOn: next })
+            if (next) playTone('water', true)
+          },
+        }, h(Icon, { name: prefs.soundOn ? 'soundOn' : 'soundOff', size: 15 }))
       )
     ),
 

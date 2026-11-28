@@ -26,7 +26,8 @@ Traditional break timers interrupt you right in the middle of writing a prompt. 
 - **Personalized Art-Paper Receipt Studio**:
   - Built-in **4 fine-art stationery paper textures** (`Washi`, `Matcha`, `Sunset`, `Starlight` with automatic gold-on-indigo dark typography).
   - Supports **uploading your own AI-generated paper background**, 1-click copyable prompt, editable daily journal memo, and 2× Retina PNG export with paper texture + mascot baked in.
-- **Dual Storybook Cat Skins & Local-Only Privacy**: Switch anytime between **Mimi (Calico)** and **Mochi (Butter Cream)** (12 transparent sprites bundled inline, ~310 KB total, 100% local `localStorage`).
+- **Real Studio-Recorded CC0 Foley Audio System (Curated via [vibe-motion/sound](https://github.com/vibe-motion/sound))**: 7 compact Freesound **CC0** real-world foley recordings bundled inline (~42 KB total) — clean water drop, soft calico cat meow, handmade paper slide + traditional rubber stamp choreographed to the 4-act receipt ritual, wooden wind chime, single morning bird chirp, and soft woodblock click — with a 1-click mute toggle in the dock.
+- **Dual Storybook Cat Skins & Local-Only Privacy**: Switch anytime between **Mimi (Calico)** and **Mochi (Butter Cream)** (14 transparent sprites including cozy **Sunbathe** cat-loaf pose, 100% local `localStorage`).
 
 ![Dual skin 12-pose sprite showcase](docs/preview-sprites.png)
 

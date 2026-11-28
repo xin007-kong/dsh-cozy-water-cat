@@ -498,6 +498,9 @@
       <button class="dbtn" title="小票纸纹工坊" onclick="openReceipt()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5H18V20.5L15.6 18.8L13.2 20.5L10.8 18.8L8.4 20.5L6 18.8V3.5Z"/><path d="M9 8.5H15M9 12H15M9 15.2H12.5"/></svg>
       </button>
+      <button class="dbtn active" id="dockSound" title="治愈拟音：已开启（点击静音）" onclick="toggleSound()">
+        <svg id="soundSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z"/><path d="M15 9.2C16.2 10.4 16.2 13.6 15 14.8"/><path d="M17.8 6.8C20.2 9.4 20.2 14.6 17.8 17.2"/></svg>
+      </button>
     </div>
   </div>
 
@@ -570,49 +573,61 @@ const PROMPT_TEXT = 'Vertical 3:4 minimalist Japanese fine-art handmade statione
 
 const SCENE_MODES = ['auto', 'sunlit_window', 'meadow_breeze', 'apricot_dusk', 'starry_firefly', 'off'];
 const SCENE_LABELS = { auto: '自动随情境', sunlit_window: '晴光窗台', meadow_breeze: '远山草坡', apricot_dusk: '杏桃晚霞', starry_firefly: '月夜萤火', off: '隐藏风景' };
-let st = { skin:'calico', pose:'offer_water', panel:'bubble', eye:'off', intensity:80, paper:'washi', sceneMode:'auto', customUrl:'', water:2, eyeCnt:1, stretch:1, tasks:3, sim:false, simIdx:0 };
-let eyeTimer = null, actx = null;
+let st = { skin:'calico', pose:'offer_water', panel:'bubble', eye:'off', intensity:80, paper:'washi', sceneMode:'auto', soundOn:true, customUrl:'', water:2, eyeCnt:1, stretch:1, tasks:3, sim:false, simIdx:0 };
+let eyeTimer = null, stampTimer = null;
 
-function playSound(type) {
+const SFX_FILES = {
+  water: '../assets/sfx/water.mp3',
+  cat: '../assets/sfx/cat.mp3',
+  bird: '../assets/sfx/bird.mp3',
+  click: '../assets/sfx/click.mp3',
+  chime: '../assets/sfx/chime.mp3',
+  paper: '../assets/sfx/paper.mp3',
+  stamp: '../assets/sfx/stamp.mp3'
+};
+const SFX_VOL = { water:0.42, cat:0.36, bird:0.3, click:0.34, chime:0.36, paper:0.44, stamp:0.48 };
+
+function playClip(name) {
+  if (!st.soundOn || !SFX_FILES[name]) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const now = actx.currentTime;
-    if (type === 'drop') {
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type='sine'; o.frequency.setValueAtTime(520,now); o.frequency.exponentialRampToValueAtTime(960,now+0.13);
-      g.gain.setValueAtTime(0.001,now); g.gain.linearRampToValueAtTime(0.1,now+0.02); g.gain.exponentialRampToValueAtTime(0.001,now+0.2);
-      o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now+0.22);
-    } else if (type === 'chime') {
-      [659.25,880].forEach((f,i)=>{
-        const o=actx.createOscillator(), g=actx.createGain();
-        o.type='triangle'; o.frequency.setValueAtTime(f,now+i*0.12);
-        g.gain.setValueAtTime(0.001,now+i*0.12); g.gain.linearRampToValueAtTime(0.09,now+i*0.12+0.02); g.gain.exponentialRampToValueAtTime(0.001,now+i*0.12+0.4);
-        o.connect(g); g.connect(actx.destination); o.start(now+i*0.12); o.stop(now+i*0.12+0.42);
-      });
-    } else if (type === 'print') {
-      [0.06,0.24,0.44,0.64,0.86,1.08,1.32].forEach(dt=>{
-        const len = Math.floor(actx.sampleRate * 0.045), buf = actx.createBuffer(1,len,actx.sampleRate), d = buf.getChannelData(0);
-        for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(len*0.45));
-        const s=actx.createBufferSource(), f=actx.createBiquadFilter(), g=actx.createGain();
-        s.buffer=buf; f.type='bandpass'; f.frequency.setValueAtTime(1900,now+dt); f.Q.setValueAtTime(1.4,now+dt);
-        g.gain.setValueAtTime(0.055,now+dt); g.gain.exponentialRampToValueAtTime(0.001,now+dt+0.05);
-        s.connect(f); f.connect(g); g.connect(actx.destination); s.start(now+dt);
-      });
-      const o=actx.createOscillator(), g=actx.createGain();
-      o.type='sine'; o.frequency.setValueAtTime(195,now+1.72); o.frequency.exponentialRampToValueAtTime(78,now+1.84);
-      g.gain.setValueAtTime(0.001,now+1.72); g.gain.linearRampToValueAtTime(0.11,now+1.735); g.gain.exponentialRampToValueAtTime(0.001,now+1.88);
-      o.connect(g); g.connect(actx.destination); o.start(now+1.72); o.stop(now+1.9);
-    }
+    const a = new Audio(SFX_FILES[name]);
+    a.volume = SFX_VOL[name] || 0.38;
+    a.play()?.catch?.(()=>{});
   } catch(_){}
 }
 
-function setSkin(s){ st.skin=s; document.getElementById('skinCalico').classList.toggle('active',s==='calico'); document.getElementById('skinCream').classList.toggle('active',s==='cream'); render(); playSound('drop'); }
+function playSound(type) {
+  if (!st.soundOn) return;
+  if (type === 'print') {
+    clearTimeout(stampTimer);
+    setTimeout(()=>playClip('paper'), 70);
+    stampTimer = setTimeout(()=>playClip('stamp'), 1700);
+    return;
+  }
+  const map = { drop:'water', water:'water', cat:'cat', bird:'bird', click:'click', chime:'chime', paper:'paper', stamp:'stamp' };
+  playClip(map[type] || 'click');
+}
+
+function toggleSound() {
+  st.soundOn = !st.soundOn;
+  const b = document.getElementById('dockSound');
+  if (b) {
+    b.classList.toggle('active', st.soundOn);
+    b.title = st.soundOn ? '治愈拟音：已开启（点击静音）' : '治愈拟音：已静音（点击开启）';
+    document.getElementById('soundSvg').innerHTML = st.soundOn
+      ? '<path d="M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z"/><path d="M15 9.2C16.2 10.4 16.2 13.6 15 14.8"/><path d="M17.8 6.8C20.2 9.4 20.2 14.6 17.8 17.2"/>'
+      : '<path d="M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z"/><path d="M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5"/>';
+  }
+  if (st.soundOn) playSound('water');
+}
+
+function setSkin(s){ st.skin=s; document.getElementById('skinCalico').classList.toggle('active',s==='calico'); document.getElementById('skinCream').classList.toggle('active',s==='cream'); render(); playSound('cat'); }
 function toggleSkin(){ setSkin(st.skin==='calico'?'cream':'calico'); }
 function setPanel(m){ st.panel=m; render(); }
-function toggleEyePanel(){ setPanel(st.panel==='eye'?'none':'eye'); }
-function toggleWidgetMode(){ const on=document.body.classList.toggle('widget-mode'); document.getElementById('modeBtn').classList.toggle('on',on); }
+function toggleEyePanel(){ setPanel(st.panel==='eye'?'none':'eye'); playSound('click'); }
+function toggleWidgetMode(){ const on=document.body.classList.toggle('widget-mode'); document.getElementById('modeBtn').classList.toggle('on',on); playSound('click'); }
 
-function setEyePreset(id){ st.eye=id; renderEyeFilter(); render(); }
+function setEyePreset(id){ st.eye=id; renderEyeFilter(); render(); playSound('click'); }
 function setIntensity(v){ st.intensity=Number(v); document.getElementById('intVal').textContent=v+'%'; renderEyeFilter(); }
 
 function renderEyeFilter(){
@@ -654,7 +669,8 @@ function triggerPose(p, open=true){
     tick();
     eyeTimer=setInterval(()=>{ left--; if(left<=0){left=0;clearInterval(eyeTimer);playSound('chime');} tick(); },1000);
   }
-  if(p==='offer_water'||p==='happy') playSound('drop');
+  const cueMap = { offer_water:'water', eye_care:'bird', stretch:'click', sunbathe:'cat', happy:'chime', sleepy:'chime', idle:'click' };
+  playSound(cueMap[p] || 'click');
 }
 
 function completePose(){
@@ -694,7 +710,7 @@ function renderAmbient(sc){
 function cycleScene(){
   const idx = SCENE_MODES.indexOf(st.sceneMode);
   st.sceneMode = SCENE_MODES[(idx+1)%SCENE_MODES.length];
-  render(); playSound('drop');
+  render(); playSound(st.sceneMode==='sunlit_window'||st.sceneMode==='meadow_breeze'?'bird':st.sceneMode==='off'?'click':'chime');
 }
 function render(){
   const a=document.getElementById('buddyAnchor'), sk=SKINS[st.skin], c=COPY[st.pose];
