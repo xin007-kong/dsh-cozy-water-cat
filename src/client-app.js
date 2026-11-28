@@ -424,6 +424,12 @@ function Icon({ name, size = 15, strokeWidth = 1.65 }) {
         h('circle', { cx: 17.2, cy: 9.8, r: 1.5, fill: 'currentColor', stroke: 'none' }),
         h('path', { d: 'M8.5 15.2C8.5 12.6 10.2 11 12 11C13.8 11 15.5 12.6 15.5 15.2C15.5 17 14.2 18 12 18C9.8 18 8.5 17 8.5 15.2Z' })
       )
+    case 'music':
+      return h('svg', base,
+        h('path', { d: 'M9 17.5V6.5L19 4.5V15.5' }),
+        h('circle', { cx: 6.8, cy: 17.5, r: 2.2 }),
+        h('circle', { cx: 16.8, cy: 15.5, r: 2.2 })
+      )
     default:
       return null
   }
@@ -1700,7 +1706,13 @@ function savePrefs(prefs) {
   } catch {}
 }
 
-// Real CC0 studio-recorded foley engine (curated via vibe-motion/sound from Freesound CC0)
+// Real CC0 studio-recorded foley + cozy looping BGM engine with auto-ducking
+const BGM_TRACKS = [
+  { id: 'off', label: '背景音乐：关闭' },
+  { id: 'bgm_piano', label: '晴光钢琴 · Home Piano' },
+  { id: 'bgm_lofi', label: '深夜 Lo-Fi · Starry Rhodes' },
+]
+
 const SFX_VOLUMES = {
   water: 0.4,
   cat: 0.34,
@@ -1711,14 +1723,60 @@ const SFX_VOLUMES = {
   chime: 0.32,
   paper: 0.42,
   stamp: 0.44,
+  sparkle: 0.3,
+  pop: 0.38,
+  patter: 0.34,
 }
 let printStampTimer = null
+let printSparkleTimer = null
+let bgmAudio = null
+let bgmTrackId = 'off'
+let bgmDuckTimer = null
+const BGM_BASE_VOL = 0.22
+
+function setBgmTrack(trackId) {
+  if (typeof window === 'undefined') return
+  if (bgmAudio) {
+    try { bgmAudio.pause(); bgmAudio.currentTime = 0 } catch {}
+    bgmAudio = null
+  }
+  bgmTrackId = trackId || 'off'
+  if (bgmTrackId === 'off' || !SFX || !SFX[bgmTrackId]) return
+  try {
+    const a = new window.Audio(SFX[bgmTrackId])
+    a.loop = true
+    a.volume = 0.02
+    const p = a.play()
+    if (p && typeof p.catch === 'function') p.catch(() => {})
+    bgmAudio = a
+    // Smooth cozy fade-in over 600ms
+    let step = 0
+    const fadeId = window.setInterval(() => {
+      step += 1
+      if (bgmAudio !== a) { window.clearInterval(fadeId); return }
+      a.volume = Math.min(BGM_BASE_VOL, 0.02 + (BGM_BASE_VOL - 0.02) * (step / 12))
+      if (step >= 12) window.clearInterval(fadeId)
+    }, 50)
+  } catch {}
+}
+
+function duckBgmBriefly(ms = 1400) {
+  if (!bgmAudio) return
+  try {
+    bgmAudio.volume = 0.09
+    if (bgmDuckTimer) window.clearTimeout(bgmDuckTimer)
+    bgmDuckTimer = window.setTimeout(() => {
+      if (bgmAudio) bgmAudio.volume = BGM_BASE_VOL
+    }, ms)
+  } catch {}
+}
 
 function playClip(name, volumeOverride) {
   if (typeof window === 'undefined' || !SFX || !SFX[name]) return false
   try {
+    duckBgmBriefly(name === 'paper' || name === 'chime' || name === 'purr' ? 1900 : 950)
     const audio = new window.Audio(SFX[name])
-    audio.volume = typeof volumeOverride === 'number' ? volumeOverride : (SFX_VOLUMES[name] || 0.38)
+    audio.volume = typeof volumeOverride === 'number' ? volumeOverride : (SFX_VOLUMES[name] || 0.36)
     const p = audio.play()
     if (p && typeof p.catch === 'function') p.catch(() => {})
     return true
@@ -1731,8 +1789,10 @@ function playTone(type, enabled) {
   if (!enabled || typeof window === 'undefined') return
   if (type === 'print') {
     if (printStampTimer) window.clearTimeout(printStampTimer)
+    if (printSparkleTimer) window.clearTimeout(printSparkleTimer)
     window.setTimeout(() => playClip('paper'), 70)
     printStampTimer = window.setTimeout(() => playClip('stamp'), 1700)
+    printSparkleTimer = window.setTimeout(() => playClip('sparkle', 0.24), 1920)
     return
   }
   const map = {
@@ -1746,6 +1806,9 @@ function playTone(type, enabled) {
     chime: 'chime',
     paper: 'paper',
     stamp: 'stamp',
+    sparkle: 'sparkle',
+    pop: 'pop',
+    patter: 'patter',
   }
   const clip = map[type] || 'click'
   playClip(clip)
@@ -2129,6 +2192,7 @@ function CozyWaterCatOverlay(props) {
   const [pawPrints, setPawPrints] = useState([])
   const [yarnBall, setYarnBall] = useState(null)
   const [boopRing, setBoopRing] = useState(null)
+  const [bgmMode, setBgmMode] = useState('off')
 
   const prevRunningRef = useRef(false)
   const triggerTimerRef = useRef(null)
@@ -2375,7 +2439,18 @@ function CozyWaterCatOverlay(props) {
     setBoopRing(null)
   }, [])
 
-  useEffect(() => () => cancelQuest(), [cancelQuest])
+  useEffect(() => () => {
+    cancelQuest()
+    setBgmTrack('off')
+  }, [cancelQuest])
+
+  const cycleBgm = () => {
+    const idx = BGM_TRACKS.findIndex((t) => t.id === bgmMode)
+    const next = BGM_TRACKS[(idx + 1) % BGM_TRACKS.length].id
+    setBgmMode(next)
+    setBgmTrack(next)
+    if (next !== 'off') playTone('sparkle', prefsRef.current.soundOn)
+  }
 
   const getHomeOrigin = () => {
     if (stageRef.current) {
@@ -2477,9 +2552,10 @@ function CozyWaterCatOverlay(props) {
     const targetX = btn ? Math.min(window.innerWidth - 150, btn.getBoundingClientRect().right + 2) : 168
     const targetY = btn ? Math.max(12, btn.getBoundingClientRect().top - 42) : 44
 
+    playTone('patter', prefsRef.current.soundOn)
     if (!(await tweenRoam(token, home.x, home.y, targetX, targetY, 1250, { pose: 'walk', paws: true, arc: 22, label: '我来帮你点新会话～' }))) return
     setRoam({ x: targetX, y: targetY, facing: 'left', pose: 'paw_tap', label: '喵爪轻戳！', tumbling: false, perched: false })
-    playTone('click', prefsRef.current.soundOn)
+    playTone('pop', prefsRef.current.soundOn)
     if (btn) {
       const br = btn.getBoundingClientRect()
       setBoopRing({ id: Date.now(), x: br.left + br.width / 2, y: br.top + br.height / 2 })
@@ -2490,8 +2566,9 @@ function CozyWaterCatOverlay(props) {
     if (!(await waitQuest(580, token))) return
     setBoopRing(null)
     setRoam({ x: targetX, y: targetY, facing: 'left', pose: 'happy', label: btn ? '开好新会话啦！' : '戳完回来啦！', tumbling: false, perched: false })
-    playTone('chime', prefsRef.current.soundOn)
+    playTone('sparkle', prefsRef.current.soundOn)
     if (!(await waitQuest(650, token))) return
+    playTone('patter', prefsRef.current.soundOn)
     if (!(await tweenRoam(token, targetX, targetY, home.x, home.y, 1180, { pose: 'walk', paws: true, arc: 20, label: '' }))) return
     setRoam(null)
     setPose('sunbathe')
@@ -2509,21 +2586,23 @@ function CozyWaterCatOverlay(props) {
     const ballEndX = Math.max(68, ballStartX - 210)
 
     setYarnBall({ x: ballStartX, y: floorY - 36, rot: 0, opacity: 1 })
-    playTone('click', prefsRef.current.soundOn)
+    playTone('pop', prefsRef.current.soundOn)
     if (!(await tweenYarn(token, ballStartX, floorY - 36, ballStartX, floorY, 340, -90))) return
 
     // Cat trots over to the yarn ball
     const batCatX = ballStartX + 18
+    playTone('patter', prefsRef.current.soundOn)
     if (!(await tweenRoam(token, home.x, home.y, batCatX, home.y, 620, { pose: 'walk', paws: true, label: '咦，毛线球！' }))) return
 
     // Paw tap bats the yarn ball flying across the floor!
     setRoam({ x: batCatX, y: home.y, facing: 'left', pose: 'paw_tap', label: '拍一下～', tumbling: false, perched: false })
-    playTone('click', prefsRef.current.soundOn)
+    playTone('pop', prefsRef.current.soundOn)
     const yarnPromise = tweenYarn(token, ballStartX, floorY, ballEndX, floorY, 1050, -540)
     if (!(await waitQuest(260, token))) return
 
     // Cat chases the rolling yarn ball
     const catchX = Math.max(40, ballEndX + 24)
+    playTone('patter', prefsRef.current.soundOn)
     const chaseOk = await tweenRoam(token, batCatX, home.y, catchX, home.y, 820, { pose: 'walk', paws: true, label: '别跑！' })
     await yarnPromise
     if (!chaseOk || questIdRef.current !== token) return
@@ -2535,10 +2614,11 @@ function CozyWaterCatOverlay(props) {
 
     setRoam({ x: rollToX, y: home.y, facing: 'left', pose: 'roll', label: '抓到啦 ♥', tumbling: false, perched: false })
     setHeartBurst((n) => n + 1)
-    playTone('purr', prefsRef.current.soundOn)
+    playTone('sparkle', prefsRef.current.soundOn)
     if (!(await waitQuest(1350, token))) return
 
     setYarnBall(null)
+    playTone('patter', prefsRef.current.soundOn)
     if (!(await tweenRoam(token, rollToX, home.y, home.x, home.y, 920, { pose: 'walk', paws: true, label: '' }))) return
     setRoam(null)
     setPose('roll')
@@ -2550,7 +2630,7 @@ function CozyWaterCatOverlay(props) {
       cancelQuest()
       const token = questIdRef.current
       const home = getHomeOrigin()
-      playTone('meow', prefsRef.current.soundOn)
+      playTone('patter', prefsRef.current.soundOn)
       if (!(await tweenRoam(token, roam.x, roam.y, home.x, home.y, 950, { pose: 'walk', paws: true, arc: 18, label: '回晒太阳角啦' }))) return
       setRoam(null)
       setPose('sunbathe')
@@ -2561,7 +2641,7 @@ function CozyWaterCatOverlay(props) {
     const home = getHomeOrigin()
     const box = findComposerBox()
     setPanelMode('none')
-    playTone('meow', prefsRef.current.soundOn)
+    playTone('patter', prefsRef.current.soundOn)
 
     const br = box ? box.getBoundingClientRect() : { right: window.innerWidth * 0.72, top: window.innerHeight * 0.56 }
     const perchX = Math.max(80, Math.min(window.innerWidth - 160, br.right - 156))
@@ -2582,6 +2662,7 @@ function CozyWaterCatOverlay(props) {
     const leftX = Math.max(40, home.x - 84)
     if (!(await tweenRoam(token, home.x, home.y, leftX, home.y, 760, { pose: 'roll', facing: 'left', tumbling: true, arc: 14, label: '翻滚撒娇～' }))) return
     setRoam({ x: leftX, y: home.y, facing: 'left', pose: 'roll', label: '露肚皮 ♥', tumbling: false, perched: false })
+    playTone('sparkle', prefsRef.current.soundOn)
     if (!(await waitQuest(900, token))) return
     if (!(await tweenRoam(token, leftX, home.y, home.x, home.y, 680, { pose: 'roll', facing: 'right', tumbling: true, arc: 10, label: '' }))) return
     setRoam(null)
@@ -3022,6 +3103,11 @@ function CozyWaterCatOverlay(props) {
             playTone('print', prefs.soundOn)
           },
         }, h(Icon, { name: 'receipt', size: 15 })),
+        h('button', {
+          className: `cwc-dbtn${bgmMode !== 'off' ? ' active' : ''}`,
+          title: `治愈背景音乐（当前：${(BGM_TRACKS.find((t) => t.id === bgmMode) || BGM_TRACKS[0]).label}，点击切换晴光钢琴 / 深夜 Lo-Fi / 关闭）`,
+          onClick: cycleBgm,
+        }, h(Icon, { name: 'music', size: 15 })),
         h('button', {
           className: `cwc-dbtn${prefs.soundOn ? ' active' : ''}`,
           title: prefs.soundOn ? '治愈拟音：已开启（点击静音）' : '治愈拟音：已静音（点击开启）',

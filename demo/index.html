@@ -407,6 +407,7 @@
       </div>
       <button class="tbtn" id="modeBtn" onclick="toggleWidgetMode()">桌面挂件录屏模式</button>
       <button class="tbtn" id="eyeTopBtn" onclick="toggleEyePanel()">科学护眼 · <span id="topKelvin">6500K</span></button>
+      <button class="tbtn" id="bgmTopBtn" onclick="cycleBgm()">治愈音乐 · <span id="topBgm">关</span></button>
       <button class="tbtn" onclick="openReceipt()">小票纸纹工坊</button>
     </div>
   </header>
@@ -549,6 +550,9 @@
       <button class="dbtn" title="小票纸纹工坊" onclick="openReceipt()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5H18V20.5L15.6 18.8L13.2 20.5L10.8 18.8L8.4 20.5L6 18.8V3.5Z"/><path d="M9 8.5H15M9 12H15M9 15.2H12.5"/></svg>
       </button>
+      <button class="dbtn" id="dockMusic" title="治愈背景音乐（点击切换：晴光钢琴 / 深夜 Lo-Fi / 关闭）" onclick="cycleBgm()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6.5L19 4.5V15.5"/><circle cx="6.8" cy="17.5" r="2.2"/><circle cx="16.8" cy="15.5" r="2.2"/></svg>
+      </button>
       <button class="dbtn active" id="dockSound" title="治愈拟音：已开启（点击静音）" onclick="toggleSound()">
         <svg id="soundSvg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5.5L6.8 9H4V15H6.8L11 18.5V5.5Z"/><path d="M15 9.2C16.2 10.4 16.2 13.6 15 14.8"/><path d="M17.8 6.8C20.2 9.4 20.2 14.6 17.8 17.2"/></svg>
       </button>
@@ -645,15 +649,46 @@ const SFX_FILES = {
   click: '../assets/sfx/click.mp3',
   chime: '../assets/sfx/chime.mp3',
   paper: '../assets/sfx/paper.mp3',
-  stamp: '../assets/sfx/stamp.mp3'
+  stamp: '../assets/sfx/stamp.mp3',
+  sparkle: '../assets/sfx/sparkle.mp3',
+  pop: '../assets/sfx/pop.mp3',
+  patter: '../assets/sfx/patter.mp3',
+  bgm_piano: '../assets/sfx/bgm_piano.mp3',
+  bgm_lofi: '../assets/sfx/bgm_lofi.mp3'
 };
-const SFX_VOL = { water:0.4, cat:0.34, meow:0.34, purr:0.28, bird:0.26, click:0.32, chime:0.32, paper:0.42, stamp:0.44 };
+const SFX_VOL = { water:0.4, cat:0.34, meow:0.34, purr:0.28, bird:0.26, click:0.32, chime:0.32, paper:0.42, stamp:0.44, sparkle:0.3, pop:0.38, patter:0.34 };
+const BGM_MODES = ['off', 'bgm_piano', 'bgm_lofi'];
+const BGM_NAMES = { off: '关', bgm_piano: '晴光钢琴', bgm_lofi: '深夜 Lo-Fi' };
+let bgmMode = 'off', bgmEl = null, bgmDuckT = null, sparkleTimer = null;
+
+function cycleBgm() {
+  const idx = BGM_MODES.indexOf(bgmMode);
+  bgmMode = BGM_MODES[(idx + 1) % BGM_MODES.length];
+  if (bgmEl) { try { bgmEl.pause(); bgmEl.currentTime = 0; } catch(_){} bgmEl = null; }
+  if (bgmMode !== 'off') {
+    try {
+      const a = new Audio(SFX_FILES[bgmMode]);
+      a.loop = true; a.volume = 0.22; a.play()?.catch?.(()=>{});
+      bgmEl = a;
+    } catch(_){}
+    playSound('sparkle');
+  }
+  const topBtn = document.getElementById('bgmTopBtn'), topLbl = document.getElementById('topBgm'), dm = document.getElementById('dockMusic');
+  if (topLbl) topLbl.textContent = BGM_NAMES[bgmMode];
+  if (topBtn) topBtn.classList.toggle('on', bgmMode !== 'off');
+  if (dm) { dm.classList.toggle('active', bgmMode !== 'off'); dm.title = `治愈背景音乐（当前：${BGM_NAMES[bgmMode]}，点击切换）`; }
+}
 
 function playClip(name) {
   if (!st.soundOn || !SFX_FILES[name]) return;
   try {
+    if (bgmEl) {
+      bgmEl.volume = 0.09;
+      clearTimeout(bgmDuckT);
+      bgmDuckT = setTimeout(()=>{ if (bgmEl) bgmEl.volume = 0.22; }, 1400);
+    }
     const a = new Audio(SFX_FILES[name]);
-    a.volume = SFX_VOL[name] || 0.38;
+    a.volume = SFX_VOL[name] || 0.36;
     a.play()?.catch?.(()=>{});
   } catch(_){}
 }
@@ -661,12 +696,13 @@ function playClip(name) {
 function playSound(type) {
   if (!st.soundOn) return;
   if (type === 'print') {
-    clearTimeout(stampTimer);
+    clearTimeout(stampTimer); clearTimeout(sparkleTimer);
     setTimeout(()=>playClip('paper'), 70);
     stampTimer = setTimeout(()=>playClip('stamp'), 1700);
+    sparkleTimer = setTimeout(()=>playClip('sparkle'), 1920);
     return;
   }
-  const map = { drop:'water', water:'water', cat:'cat', meow:'meow', purr:'purr', bird:'bird', click:'click', chime:'chime', paper:'paper', stamp:'stamp' };
+  const map = { drop:'water', water:'water', cat:'cat', meow:'meow', purr:'purr', bird:'bird', click:'click', chime:'chime', paper:'paper', stamp:'stamp', sparkle:'sparkle', pop:'pop', patter:'patter' };
   playClip(map[type] || 'click');
 }
 
@@ -1027,30 +1063,33 @@ function demoTweenYarn(tk,fx,fy,tx,ty,dur,spin){
 async function runNewChatQuest(){
   const tk=++demoQuestId; setPanel('none'); const h=demoHomeOrigin(), btn=document.getElementById('newChatBtn');
   const r=btn.getBoundingClientRect(), tx=r.right+4, ty=Math.max(18,r.top-38);
-  playSound('meow');
+  playSound('meow'); playSound('patter');
   if(!await demoTween(tk,h.x,h.y,tx,ty,1200,{pose:'walk',paws:true,arc:22,label:'我来帮你点新会话～'})) return;
-  demoSetRoam({x:tx,y:ty,facing:'left',pose:'paw_tap',label:'喵爪轻戳！'}); playSound('click');
+  demoSetRoam({x:tx,y:ty,facing:'left',pose:'paw_tap',label:'喵爪轻戳！'}); playSound('pop');
   demoBoopRing(r.left+r.width/2,r.top+r.height/2); btn.click();
   if(!await demoWait(580,tk)) return;
-  demoSetRoam({x:tx,y:ty,facing:'left',pose:'happy',label:'开好新会话啦！'}); playSound('chime');
+  demoSetRoam({x:tx,y:ty,facing:'left',pose:'happy',label:'开好新会话啦！'}); playSound('sparkle');
   if(!await demoWait(650,tk)) return;
+  playSound('patter');
   if(!await demoTween(tk,tx,ty,h.x,h.y,1150,{pose:'walk',paws:true,arc:20})) return;
   demoSetRoam(null); st.pose='sunbathe'; render();
 }
 async function runYarnQuest(){
   const tk=++demoQuestId; setPanel('none'); const h=demoHomeOrigin(), fy=h.y+100, sx=Math.max(140,h.x-110), ex=Math.max(68,sx-220);
-  playSound('click'); if(!await demoTweenYarn(tk,sx,fy-36,sx,fy,340,-90)) return;
+  playSound('pop'); if(!await demoTweenYarn(tk,sx,fy-36,sx,fy,340,-90)) return;
+  playSound('patter');
   if(!await demoTween(tk,h.x,h.y,sx+18,h.y,620,{pose:'walk',paws:true,label:'咦，毛线球！'})) return;
-  demoSetRoam({x:sx+18,y:h.y,facing:'left',pose:'paw_tap',label:'拍一下～'}); playSound('click');
+  demoSetRoam({x:sx+18,y:h.y,facing:'left',pose:'paw_tap',label:'拍一下～'}); playSound('pop');
   const yp=demoTweenYarn(tk,sx,fy,ex,fy,1050,-540);
   if(!await demoWait(260,tk)) return;
-  const cx=Math.max(40,ex+24); const ok=await demoTween(tk,sx+18,h.y,cx,h.y,820,{pose:'walk',paws:true,label:'别跑！'});
+  const cx=Math.max(40,ex+24); playSound('patter'); const ok=await demoTween(tk,sx+18,h.y,cx,h.y,820,{pose:'walk',paws:true,label:'别跑！'});
   await yp; if(!ok||demoQuestId!==tk) return;
   playSound('meow');
   if(!await demoTween(tk,cx,h.y,cx+68,h.y,780,{pose:'roll',facing:'left',tumbling:true,arc:14,label:'滚一圈～'})) return;
-  demoSetRoam({x:cx+68,y:h.y,facing:'left',pose:'roll',label:'抓到啦 ♥'}); playSound('purr');
+  demoSetRoam({x:cx+68,y:h.y,facing:'left',pose:'roll',label:'抓到啦 ♥'}); playSound('sparkle');
   if(!await demoWait(1300,tk)) return;
   document.getElementById('yarnBall').classList.remove('show');
+  playSound('patter');
   if(!await demoTween(tk,cx+68,h.y,h.x,h.y,900,{pose:'walk',paws:true})) return;
   demoSetRoam(null); st.pose='roll'; render();
 }

@@ -61,7 +61,7 @@ for name in ['sunlit_window', 'meadow_breeze', 'apricot_dusk', 'starry_firefly']
     scenes[name] = 'data:image/webp;base64,' + b64
 
 sfx = {}
-for name in ['water', 'paper', 'stamp', 'chime', 'bird', 'cat', 'meow', 'purr', 'click']:
+for name in ['water', 'paper', 'stamp', 'chime', 'bird', 'cat', 'meow', 'purr', 'click', 'sparkle', 'pop', 'patter', 'bgm_piano', 'bgm_lofi']:
     raw = (sfx_root / f'{name}.mp3').read_bytes()
     sfx[name] = 'data:audio/mpeg;base64,' + base64.b64encode(raw).decode('ascii')
 

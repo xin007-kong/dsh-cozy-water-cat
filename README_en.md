@@ -6,6 +6,8 @@
 
 Traditional break timers interrupt you right in the middle of writing a prompt. **`dsh-cozy-water-cat`** listens to DeepSeek Harness's live session status (`useSessionStatus`) and **only pops up during natural AI thinking & tool-execution windows** — offering a glass of water with both paws, guiding a 20-20-20 far-gaze eye break, or doing a big ergonomic stretch. When the agent finishes, a gentle chime calls you right back.
 
+![Live preview: Mimi tumbling after a rolling yarn ball with the 12-icon dock and cozy BGM active](docs/preview-bgm-yarn-live.png)
+
 ![Live preview: Mimi trotting up to perch right on top of DeepSeek Harness's chat composer box](docs/preview-perch-live.png)
 
 ![Live preview: Mimi rolling belly-up with pink paw pads, natural blinking, tail swishing, and sunlit watercolor window](docs/preview-roll-live.png)
@@ -30,7 +32,9 @@ Traditional break timers interrupt you right in the middle of writing a prompt. 
 - **Personalized Art-Paper Receipt Studio**:
   - Built-in **4 fine-art stationery paper textures** (`Washi`, `Matcha`, `Sunset`, `Starlight` with automatic gold-on-indigo dark typography).
   - Supports **uploading your own AI-generated paper background**, 1-click copyable prompt, editable daily journal memo, and 2× Retina PNG export with paper texture + mascot baked in.
-- **Real Studio-Recorded CC0 Foley & Cat Vocals (Curated via [vibe-motion/sound](https://github.com/vibe-motion/sound))**: 9 compact Freesound **CC0** real recordings bundled inline — cute kitten meow, cozy studio cat purr, calico soft trill, clean water drop, handmade paper slide + traditional rubber stamp choreographed to the 4-act receipt ritual, wooden wind chime, morning bird chirp, and soft woodblock click — with a 1-click mute toggle in the dock.
+- **2 Seamless CC0 Looped BGMs + 12 Studio-Recorded CC0 Foley Cues (Curated via [vibe-motion/sound](https://github.com/vibe-motion/sound))**: Strictly filtered under **Freesound CC0 (Public Domain — free for personal, open-source, and commercial use with zero attribution required)** and bundled 100% inline:
+  - **2 Cozy Looping Music Tracks** (1-click cycle via dock Music Note icon with 600ms fade-in and automatic volume ducking whenever foley plays): **Sunlit Piano** (`Home - Romantic Piano`, `fs:679165`) and **Starry Lo-Fi** (`70 BPM Rhodes Lo-Fi Loop`, `fs:852235`).
+  - **12 Real Foley Recordings**: cute kitten meow, velvety 4-month-old kitten purr, soft calico trill, real cat paws scampering across wood (`patter`), soft yarn-ball bounce pop (`pop`), Ghibli fairy shimmer chime (`sparkle`), clean water droplet, handmade paper slide + traditional rubber stamp choreographed to the 4-act receipt ritual, serene ambient bell, morning songbird, and soft woodblock click — plus a 1-click mute toggle in the dock.
 - **Screen-Space Adventures & Real DeepSeek Harness UI Interaction (Dock Paw Drawer)**: Your cat can actually leave the corner leaving tiny fading paw prints — trotting across the app to **boop the real sidebar "New Chat" button** with a golden ripple, **batting and chasing a rolling yarn ball across the floor into a 360° tumble-roll**, or **perching right on top of the DeepSeek chat composer rim** while purring as you type.
 - **Alive Micro-Motion (30 Transparent Frames)**: Natural pixel-locked random eye blinking (with occasional double-blink), gentle tail swishing, joyful `walk` & `paw_tap` sprites, plus double-click **360° sideways belly-up tumble-roll (`roll`)** with floating hearts and pink paw pads for both **Mimi** and **Mochi** (100% local `localStorage`).
 
